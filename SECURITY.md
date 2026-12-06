@@ -144,7 +144,7 @@ npm audit fix  # Use caution, verify changes first
 ## Additional Resources
 
 - [OWASP Top 10](https://owasp.org/www-project-top-ten/)
-- [Node.js Security Best Practices](https://nodejs.org/en/docs/guides/security/)
+- [Node.js Security Best Practices](https://nodejs.org/en/learn/getting-started/security-best-practices/)
 - [AWS Security Best Practices](https://docs.aws.amazon.com/security/)
 - [GitHub Security](https://github.com/features/security)
 
