@@ -15,6 +15,23 @@ const addDummyMethodResource = (restApi: InternalRestApi) => {
 };
 
 describe('RestApiBase - addApiGatewayResponse', () => {
+  it('should add responseHeaders to default4xx and default5xx gateway responses', () => {
+    const { stack } = setupInternalTestingRestApi({
+      responseHeaders: { 'X-Content-Type-Options': 'nosniff' },
+    });
+
+    const synthesized = Testing.synth(stack);
+
+    for (const responseType of ['DEFAULT_4XX', 'DEFAULT_5XX']) {
+      expect(synthesized).toHaveResourceWithProperties(ApiGatewayGatewayResponse, {
+        response_type: responseType,
+        response_parameters: {
+          'gatewayresponse.header.X-Content-Type-Options': "'nosniff'",
+        },
+      });
+    }
+  });
+
   it('should not create any gateway response when defaultResponses is not provided', () => {
     const { stack } = setupInternalTestingRestApi({});
     const synthesized = Testing.synth(stack);

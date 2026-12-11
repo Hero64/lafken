@@ -96,7 +96,7 @@ export function RestApiBase<TBase extends Constructor>(Base: TBase) {
       );
       this.modelFactory = new ModelFactory(restApi);
       this.docsFactory = new DocsFactory(restApi);
-      this.responseFactory = new ResponseFactory(restApi);
+      this.responseFactory = new ResponseFactory(restApi, props.responseHeaders);
       this.methodFactory = new MethodFactory(restApi);
       this.addApiGatewayResponse();
       this.addDocs();
@@ -418,23 +418,26 @@ export function RestApiBase<TBase extends Constructor>(Base: TBase) {
     public addApiGatewayResponse() {
       const { defaultResponses = {} } = apiProps;
       const corsHelper = new CorsHelper();
-      const corsHeaders = corsHelper.isEnabled(apiProps.cors)
-        ? corsHelper.buildGatewayResponseHeaders(apiProps.cors)
-        : {};
-      const hasCors = Object.keys(corsHeaders).length > 0;
+      const responseHeaders = {
+        ...this.responseFactory.gatewayResponseHeaders,
+        ...(corsHelper.isEnabled(apiProps.cors)
+          ? corsHelper.buildGatewayResponseHeaders(apiProps.cors)
+          : {}),
+      };
+      const hasHeaders = Object.keys(responseHeaders).length > 0;
 
       const keys = new Set(Object.keys(defaultResponses) as ApiDefaultResponseType[]);
-      if (hasCors) {
+      if (hasHeaders) {
         // Emitted before the integration runs, so they never pass through the
-        // method response mappings that carry the CORS headers. These two catch
-        // every type the user did not override.
+        // method response mappings that carry the CORS and static headers.
+        // These two catch every type the user did not override.
         keys.add('default4xx');
         keys.add('default5xx');
       }
 
       for (const key of keys) {
         const response = defaultResponses[key];
-        if (!response && !hasCors) {
+        if (!response && !hasHeaders) {
           continue;
         }
 
@@ -451,7 +454,7 @@ export function RestApiBase<TBase extends Constructor>(Base: TBase) {
           responseTemplates: template
             ? { 'application/json': JSON.stringify(template) }
             : undefined,
-          responseParameters: hasCors ? corsHeaders : undefined,
+          responseParameters: hasHeaders ? responseHeaders : undefined,
         };
 
         if (this.openapiFactory.isEnabled) {
