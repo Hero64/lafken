@@ -252,39 +252,33 @@
 
   - Fix support for returning primitive response values
 
-  ***
-
+  ---
   - Add support for extending table functionality
   - Rename `Model` decorator to `Table`
   - Add ORM validations
 
   - Export repository function type
 
-  ***
-
+  ---
   - Add support for extending bucket functionality
 
   - Export repository function type
 
-  ***
-
+  ---
   - Add support for using a service ARN
 
   - Fix service execution output
   - Fix lambda existence validation
 
-  ***
-
+  ---
   - Fix empty asset creation
 
-  ***
-
+  ---
   - Remove callback support
 
   - Fix field handling
 
-  ***
-
+  ---
   - Update READMEs and JSDoc documentation
   - Add new examples
 

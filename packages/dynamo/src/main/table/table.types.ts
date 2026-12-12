@@ -384,8 +384,7 @@ export interface TablePayPerRequest<T extends Function> extends TableBase<T> {
 }
 
 export type InternalTableProps<T extends Function> =
-  | TableProvisioned<T>
-  | TablePayPerRequest<T>;
+  TableProvisioned<T> | TablePayPerRequest<T>;
 
 export interface ExternalTableProps<T extends Function>
   extends Omit<InternalTableProps<T>, 'outputs' | 'replica' | 'stream' | 'isExternal'> {
@@ -399,8 +398,7 @@ export interface ExternalTableProps<T extends Function>
 }
 
 export type DynamoTableProps<T extends Function> =
-  | InternalTableProps<T>
-  | ExternalTableProps<T>;
+  InternalTableProps<T> | ExternalTableProps<T>;
 
 export interface InternalTableMetadata extends Omit<InternalTableProps<any>, 'name'> {
   name: string;

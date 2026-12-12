@@ -83,11 +83,16 @@ export class MessagesApi {
   @Post({
     lambda: {
       env: {
-        EVENTS_HTTP_DOMAIN: Refs.resourceValue('event-api::chat-app-events', 'httpDomain'),
+        EVENTS_HTTP_DOMAIN: Refs.resourceValue(
+          'event-api::chat-app-events',
+          'httpDomain'
+        ),
       },
     },
   })
-  send() { /* ... */ }
+  send() {
+    /* ... */
+  }
 }
 ```
 
@@ -102,7 +107,13 @@ EVENTS_REALTIME_DOMAIN: Refs.resourceValue('event-api::chat-app-events', 'realti
 Authorizers are separate decorated classes, registered on the resolver and referenced by name — the same pattern as `@lafken/api`.
 
 ```ts
-import { ApiKeyAuthorizer, CognitoAuthorizer, LambdaAuthorizer, IamAuthorizer, AuthorizerHandler } from '@lafken/pubsub/main';
+import {
+  ApiKeyAuthorizer,
+  CognitoAuthorizer,
+  LambdaAuthorizer,
+  IamAuthorizer,
+  AuthorizerHandler,
+} from '@lafken/pubsub/main';
 import { Refs } from '@lafken/common';
 
 @ApiKeyAuthorizer({ name: 'public-key' })

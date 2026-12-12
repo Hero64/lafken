@@ -15,7 +15,13 @@ Define a table class with `@Table`, register it in the `DynamoResolver`, and use
 ```typescript
 import { createApp } from '@lafken/main';
 import { DynamoResolver } from '@lafken/dynamo/resolver';
-import { Table, PartitionKey, SortKey, Field, type PrimaryPartition } from '@lafken/dynamo/main';
+import {
+  Table,
+  PartitionKey,
+  SortKey,
+  Field,
+  type PrimaryPartition,
+} from '@lafken/dynamo/main';
 import { createRepository } from '@lafken/dynamo/service';
 
 // 1. Define the table schema
@@ -40,9 +46,7 @@ export const contactRepository = createRepository(Contact);
 // 3. Register the table in the resolver
 createApp({
   name: 'my-app',
-  resolvers: [
-    new DynamoResolver([Contact]),
-  ],
+  resolvers: [new DynamoResolver([Contact])],
 });
 ```
 
@@ -55,7 +59,13 @@ Use the `@Table` decorator on a class to declare a DynamoDB table. Each property
 Every table requires exactly one `@PartitionKey`. A `@SortKey` is optional and creates a composite primary key. Both accept `String` or `Number` as the key type.
 
 ```typescript
-import { Table, PartitionKey, SortKey, Field, type PrimaryPartition } from '@lafken/dynamo/main';
+import {
+  Table,
+  PartitionKey,
+  SortKey,
+  Field,
+  type PrimaryPartition,
+} from '@lafken/dynamo/main';
 
 @Table({ name: 'events' })
 export class EventLog {
@@ -238,12 +248,12 @@ export class Notification {
 
 Available filter criteria:
 
-| Filter      | Description                                            |
-| ----------- | ------------------------------------------------------ |
-| `eventName` | Event types: `'INSERT'`, `'MODIFY'`, `'REMOVE'`       |
-| `keys`      | Filter by partition/sort key values                    |
-| `newImage`  | Conditions on the new item (after INSERT or MODIFY)    |
-| `oldImage`  | Conditions on the old item (before MODIFY or REMOVE)   |
+| Filter      | Description                                          |
+| ----------- | ---------------------------------------------------- |
+| `eventName` | Event types: `'INSERT'`, `'MODIFY'`, `'REMOVE'`      |
+| `keys`      | Filter by partition/sort key values                  |
+| `newImage`  | Conditions on the new item (after INSERT or MODIFY)  |
+| `oldImage`  | Conditions on the old item (before MODIFY or REMOVE) |
 
 ### Billing Mode
 
@@ -322,11 +332,11 @@ Export table attributes to SSM Parameter Store or as Terraform outputs via `outp
 export class Contact { ... }
 ```
 
-| Attribute     | Description                                                        |
-| ------------- | -------------------------------------------------------------------- |
-| `arn`         | ARN of the table                                                    |
-| `id`          | Name of the table                                                   |
-| `streamArn`   | ARN of the table stream — only available when `stream` is enabled   |
+| Attribute     | Description                                                             |
+| ------------- | ----------------------------------------------------------------------- |
+| `arn`         | ARN of the table                                                        |
+| `id`          | Name of the table                                                       |
+| `streamArn`   | ARN of the table stream — only available when `stream` is enabled       |
 | `streamLabel` | Timestamp of the table stream — only available when `stream` is enabled |
 
 ### Global References
@@ -402,20 +412,20 @@ const result = await contactRepository
 
 Beyond a plain equality value, `filter` accepts one operator per field:
 
-| Operator            | Description                                  |
-| -------------------- | --------------------------------------------- |
-| `lessThan`           | Value is less than                            |
-| `lessOrEqualThan`    | Value is less than or equal to                |
-| `greaterThan`        | Value is greater than                         |
-| `greaterOrEqualThan` | Value is greater than or equal to             |
-| `between`            | Value is between `[min, max]`                 |
-| `in`                 | Value is one of a list                        |
-| `beginsWith`         | String starts with (string fields only)       |
-| `contains`           | String/array contains a value                 |
-| `notContains`        | String/array does not contain a value         |
-| `notEqual`           | Value is not equal to                         |
-| `exist`              | Attribute exists                              |
-| `notExist`           | Attribute does not exist                      |
+| Operator             | Description                             |
+| -------------------- | --------------------------------------- |
+| `lessThan`           | Value is less than                      |
+| `lessOrEqualThan`    | Value is less than or equal to          |
+| `greaterThan`        | Value is greater than                   |
+| `greaterOrEqualThan` | Value is greater than or equal to       |
+| `between`            | Value is between `[min, max]`           |
+| `in`                 | Value is one of a list                  |
+| `beginsWith`         | String starts with (string fields only) |
+| `contains`           | String/array contains a value           |
+| `notContains`        | String/array does not contain a value   |
+| `notEqual`           | Value is not equal to                   |
+| `exist`              | Attribute exists                        |
+| `notExist`           | Attribute does not exist                |
 
 Range operators (`lessThan` … `between`) work on number and string fields. Strings compare lexicographically, so ISO 8601 dates filter correctly as long as both sides use the same format (e.g. `toISOString()`).
 
@@ -463,11 +473,11 @@ const item = await contactRepository
   .exec();
 ```
 
-| Option          | Type      | Description                                      |
-| ---------------- | --------- | ------------------------------------------------- |
-| `consistentRead` | `boolean` | Perform a strongly consistent read                 |
-| `projection`     | `string[] \| 'ALL'` | Attributes to return                    |
-| `cacheTtl`       | `number`  | Cache the result in memory for this many seconds — see [Caching](#caching) |
+| Option           | Type                | Description                                                                |
+| ---------------- | ------------------- | -------------------------------------------------------------------------- |
+| `consistentRead` | `boolean`           | Perform a strongly consistent read                                         |
+| `projection`     | `string[] \| 'ALL'` | Attributes to return                                                       |
+| `cacheTtl`       | `number`            | Cache the result in memory for this many seconds — see [Caching](#caching) |
 
 #### Scan
 
@@ -507,11 +517,11 @@ await contactRepository
 
 Update supports three operation types:
 
-| Operation       | Description                                                      |
-| --------------- | ---------------------------------------------------------------- |
-| `setValues`     | Update specific nested fields without overwriting the object     |
-| `replaceValues` | Replace entire attribute values                                  |
-| `removeValues`  | Remove attributes from the item                                  |
+| Operation       | Description                                                  |
+| --------------- | ------------------------------------------------------------ |
+| `setValues`     | Update specific nested fields without overwriting the object |
+| `replaceValues` | Replace entire attribute values                              |
+| `removeValues`  | Remove attributes from the item                              |
 
 Numeric fields support `incrementValue` and `decrementValue`, and any field supports `ifNotExistValue` for conditional defaults:
 
@@ -591,11 +601,11 @@ const contacts = await contactRepository
 
 Keys are automatically split into batches of up to 100 (the DynamoDB limit) and sent in parallel; any `UnprocessedKeys` DynamoDB returns are automatically retried, up to `maxAttempt` times.
 
-| Option           | Type                  | Default | Description                          |
-| ----------------- | --------------------- | ------- | -------------------------------------- |
-| `consistentRead`  | `boolean`              | `false` | Perform a strongly consistent read     |
-| `projection`      | `string[] \| 'ALL'`    | —       | Attributes to return                   |
-| `maxAttempt`      | `number`               | `5`     | Retries for unprocessed keys           |
+| Option           | Type                | Default | Description                        |
+| ---------------- | ------------------- | ------- | ---------------------------------- |
+| `consistentRead` | `boolean`           | `false` | Perform a strongly consistent read |
+| `projection`     | `string[] \| 'ALL'` | —       | Attributes to return               |
+| `maxAttempt`     | `number`            | `5`     | Retries for unprocessed keys       |
 
 #### Querying an Index
 
@@ -660,7 +670,7 @@ Escape hatch for SDK commands not covered by the repository methods. Runs agains
 import { QueryCommand } from '@aws-sdk/client-dynamodb';
 
 const response = await contactRepository.sendRawCommand(
-  new QueryCommand({ TableName: 'contacts', /* ... */ })
+  new QueryCommand({ TableName: 'contacts' /* ... */ })
 );
 ```
 

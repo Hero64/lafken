@@ -174,12 +174,12 @@ interface ResolverType {
 }
 ```
 
-| Property | Type | Required | Description |
-|---|---|---|---|
-| `type` | `string` | Yes | Unique identifier that matches the `type` set by the resource decorator. |
-| `beforeCreate` | `(scope: AppStack) => void` | No | Called once before any resource is processed. Receives the root stack. |
-| `create` | `(module: AppModule, resource: ClassResource) => void` | Yes | Called for each decorated resource whose `type` matches this resolver. |
-| `afterCreate` | `(scope: AppStack) => void` | No | Called once after all resources have been processed. Receives the root stack. |
+| Property       | Type                                                   | Required | Description                                                                   |
+| -------------- | ------------------------------------------------------ | -------- | ----------------------------------------------------------------------------- |
+| `type`         | `string`                                               | Yes      | Unique identifier that matches the `type` set by the resource decorator.      |
+| `beforeCreate` | `(scope: AppStack) => void`                            | No       | Called once before any resource is processed. Receives the root stack.        |
+| `create`       | `(module: AppModule, resource: ClassResource) => void` | Yes      | Called for each decorated resource whose `type` matches this resolver.        |
+| `afterCreate`  | `(scope: AppStack) => void`                            | No       | Called once after all resources have been processed. Receives the root stack. |
 
 ### Lifecycle Parameters
 
@@ -223,36 +223,36 @@ This applies to `runtime`, `timeout`, `memory`, and `env`. Values set directly o
 
 ### LambdaHandlerProps
 
-| Property | Type | Required | Description |
-|---|---|---|---|
-| `name` | `string` | Yes | Method name used as the Lambda handler entry point. |
-| `filename` | `string` | Yes | Source file name (without extension) for bundling. |
-| `foldername` | `string` | Yes | Source directory path for bundling. |
-| `originalName` | `string` | Yes | Original class name, used for asset generation. |
-| `suffix` | `string` | No | Appended to the function name for uniqueness. |
-| `description` | `string` | No | Lambda function description. |
-| `principal` | `string` | No | AWS service principal for invoke permission (e.g., `apigateway.amazonaws.com`). |
-| `sourceArn` | `string` | No | Restricts the invoke permission to a specific source ARN (e.g., a specific S3 bucket or API Gateway resource). Only applies when `principal` is set. |
-| `sourceAccount` | `string` | No | Restricts the invoke permission to a specific source AWS account. Only applies when `principal` is set. |
-| `lambda` | `LambdaProps` | No | Lambda-specific configuration — see [Lambda Configuration (`lambda` prop)](#lambda-configuration-lambda-prop) below. |
+| Property        | Type          | Required | Description                                                                                                                                          |
+| --------------- | ------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`          | `string`      | Yes      | Method name used as the Lambda handler entry point.                                                                                                  |
+| `filename`      | `string`      | Yes      | Source file name (without extension) for bundling.                                                                                                   |
+| `foldername`    | `string`      | Yes      | Source directory path for bundling.                                                                                                                  |
+| `originalName`  | `string`      | Yes      | Original class name, used for asset generation.                                                                                                      |
+| `suffix`        | `string`      | No       | Appended to the function name for uniqueness.                                                                                                        |
+| `description`   | `string`      | No       | Lambda function description.                                                                                                                         |
+| `principal`     | `string`      | No       | AWS service principal for invoke permission (e.g., `apigateway.amazonaws.com`).                                                                      |
+| `sourceArn`     | `string`      | No       | Restricts the invoke permission to a specific source ARN (e.g., a specific S3 bucket or API Gateway resource). Only applies when `principal` is set. |
+| `sourceAccount` | `string`      | No       | Restricts the invoke permission to a specific source AWS account. Only applies when `principal` is set.                                              |
+| `lambda`        | `LambdaProps` | No       | Lambda-specific configuration — see [Lambda Configuration (`lambda` prop)](#lambda-configuration-lambda-prop) below.                                 |
 
 ### Lambda Configuration (`lambda` prop)
 
 `LambdaProps` (from `@lafken/common`) covers more than `memory`/`timeout`/`runtime`/`services`/`env`/`enableTrace` shown above. `LambdaHandler` wires each of these into real CDKTN resources:
 
-| Property | Type | What `LambdaHandler` does with it |
-|---|---|---|
-| `tags` | `Record<string, string>` | Applied as resource tags on the function. |
-| `vpcConfig` | `VpcConfig` | Deploys the function inside a VPC (`putVpcConfig`) so it can reach private resources (RDS, ElastiCache, internal services). |
-| `ephemeralStorage` | `number` | Sets the `/tmp` size in MB (512–10240). |
-| `reservedConcurrency` | `number` | Caps concurrent executions (`0` throttles the function entirely). |
-| `architecture` | `'x86_64' \| 'arm64'` | Sets the instruction set architecture. |
-| `alias` | `AliasConfig` | Publishes a version and creates a `LambdaAlias` pointing to it; if `provisionedExecutions > 0`, also creates a `LambdaProvisionedConcurrencyConfig` on that alias. |
-| `loggingConfig` | `LoggingConfig` | Configures CloudWatch logging (`putLoggingConfig`); if `retentionInDays` is set, creates and links a `CloudwatchLogGroup`. |
-| `layers` | `string[]` | Layer ARNs to attach. Layers declared at app, module, and handler level are all **merged together**, not overridden. |
-| `outputs` | `ResourceOutputType<LambdaOutputAttributes>` | Exports function attributes (`arn`, `invokeArn`, `qualifiedArn`) as SSM parameters or Terraform outputs via `ResourceOutput`. |
-| `functionName` | `string` | Overrides the auto-generated function name. |
-| `ref` | `string` | Registers the function globally (`register('lambda', ref)`), retrievable elsewhere via `lafkenResource.getResource('lambda', ref)` or `Refs.resourceValue('lambda::<ref>', attr)`. |
+| Property              | Type                                         | What `LambdaHandler` does with it                                                                                                                                                  |
+| --------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tags`                | `Record<string, string>`                     | Applied as resource tags on the function.                                                                                                                                          |
+| `vpcConfig`           | `VpcConfig`                                  | Deploys the function inside a VPC (`putVpcConfig`) so it can reach private resources (RDS, ElastiCache, internal services).                                                        |
+| `ephemeralStorage`    | `number`                                     | Sets the `/tmp` size in MB (512–10240).                                                                                                                                            |
+| `reservedConcurrency` | `number`                                     | Caps concurrent executions (`0` throttles the function entirely).                                                                                                                  |
+| `architecture`        | `'x86_64' \| 'arm64'`                        | Sets the instruction set architecture.                                                                                                                                             |
+| `alias`               | `AliasConfig`                                | Publishes a version and creates a `LambdaAlias` pointing to it; if `provisionedExecutions > 0`, also creates a `LambdaProvisionedConcurrencyConfig` on that alias.                 |
+| `loggingConfig`       | `LoggingConfig`                              | Configures CloudWatch logging (`putLoggingConfig`); if `retentionInDays` is set, creates and links a `CloudwatchLogGroup`.                                                         |
+| `layers`              | `string[]`                                   | Layer ARNs to attach. Layers declared at app, module, and handler level are all **merged together**, not overridden.                                                               |
+| `outputs`             | `ResourceOutputType<LambdaOutputAttributes>` | Exports function attributes (`arn`, `invokeArn`, `qualifiedArn`) as SSM parameters or Terraform outputs via `ResourceOutput`.                                                      |
+| `functionName`        | `string`                                     | Overrides the auto-generated function name.                                                                                                                                        |
+| `ref`                 | `string`                                     | Registers the function globally (`register('lambda', ref)`), retrievable elsewhere via `lafkenResource.getResource('lambda', ref)` or `Refs.resourceValue('lambda::<ref>', attr)`. |
 
 See `LambdaProps` in `@lafken/common`'s source for the full JSDoc on each field.
 
@@ -273,7 +273,11 @@ new Role(scope, 'service-role', {
 new Role(scope, 'restricted-role', {
   name: 'read-only-role',
   services: [
-    { type: 'dynamodb', permissions: ['Query', 'GetItem'], resources: ['arn:aws:dynamodb:*:*:table/orders'] },
+    {
+      type: 'dynamodb',
+      permissions: ['Query', 'GetItem'],
+      resources: ['arn:aws:dynamodb:*:*:table/orders'],
+    },
     { type: 's3', permissions: ['GetObject'], resources: ['arn:aws:s3:::my-bucket/*'] },
   ],
 });
@@ -283,26 +287,26 @@ new Role(scope, 'restricted-role', {
 
 Each service name maps to a default set of IAM actions:
 
-| Service | IAM Prefix | Default Actions |
-|---|---|---|
-| `dynamodb` | `dynamodb:` | Query, Scan, GetItem, BatchGetItem, PutItem, DeleteItem, UpdateItem, ConditionCheckItem |
-| `s3` | `s3:` | Full CRUD — GetObject, PutObject, DeleteObject, ListBucket, and more |
-| `lambda` | `lambda:` | InvokeFunction |
-| `cloudwatch` | `logs:` | CreateLogGroup, CreateLogStream, PutLogEvents, and more |
-| `sqs` | `sqs:` | SendMessage, ReceiveMessage, DeleteMessage, GetQueueUrl, GetQueueAttributes |
-| `state_machine` | `states:` | InvokeHTTPEndpoint, DescribeExecution, StartExecution, StopExecution, GetExecutionHistory |
-| `kms` | `kms:` | Encrypt, Decrypt, GenerateDataKey, DescribeKey, and more |
-| `ssm` | `ssm:` | GetParameter, GetParameters, PutParameter, DescribeParameters, and more |
-| `event` | `events:` | DescribeEventRule, DescribeEventBus, DescribeRule, PutEvents, PutRule |
-| `kinesis` | `kinesis:` | PutRecord, PutRecords |
+| Service         | IAM Prefix  | Default Actions                                                                           |
+| --------------- | ----------- | ----------------------------------------------------------------------------------------- |
+| `dynamodb`      | `dynamodb:` | Query, Scan, GetItem, BatchGetItem, PutItem, DeleteItem, UpdateItem, ConditionCheckItem   |
+| `s3`            | `s3:`       | Full CRUD — GetObject, PutObject, DeleteObject, ListBucket, and more                      |
+| `lambda`        | `lambda:`   | InvokeFunction                                                                            |
+| `cloudwatch`    | `logs:`     | CreateLogGroup, CreateLogStream, PutLogEvents, and more                                   |
+| `sqs`           | `sqs:`      | SendMessage, ReceiveMessage, DeleteMessage, GetQueueUrl, GetQueueAttributes               |
+| `state_machine` | `states:`   | InvokeHTTPEndpoint, DescribeExecution, StartExecution, StopExecution, GetExecutionHistory |
+| `kms`           | `kms:`      | Encrypt, Decrypt, GenerateDataKey, DescribeKey, and more                                  |
+| `ssm`           | `ssm:`      | GetParameter, GetParameters, PutParameter, DescribeParameters, and more                   |
+| `event`         | `events:`   | DescribeEventRule, DescribeEventBus, DescribeRule, PutEvents, PutRule                     |
+| `kinesis`       | `kinesis:`  | PutRecord, PutRecords                                                                     |
 
 ### RoleProps
 
-| Property | Type | Required | Description |
-|---|---|---|---|
-| `name` | `string` | Yes | IAM role name. |
-| `services` | `Services[]` | Yes | Service permissions — an array of service names or fine-grained permission objects. |
-| `principal` | `string` | No | AWS service principal for `AssumeRole`. Defaults to `lambda.amazonaws.com`. |
+| Property    | Type         | Required | Description                                                                         |
+| ----------- | ------------ | -------- | ----------------------------------------------------------------------------------- |
+| `name`      | `string`     | Yes      | IAM role name.                                                                      |
+| `services`  | `Services[]` | Yes      | Service permissions — an array of service names or fine-grained permission objects. |
+| `principal` | `string`     | No       | AWS service principal for `AssumeRole`. Defaults to `lambda.amazonaws.com`.         |
 
 ### Custom Service Permissions
 
@@ -312,7 +316,12 @@ For services not in the predefined list, use the `custom` type:
 new Role(scope, 'custom-role', {
   name: 'ses-sender-role',
   services: [
-    { type: 'custom', serviceName: 'ses', permissions: ['SendEmail', 'SendRawEmail'], resources: ['*'] },
+    {
+      type: 'custom',
+      serviceName: 'ses',
+      permissions: ['SendEmail', 'SendRawEmail'],
+      resources: ['*'],
+    },
   ],
 });
 ```
@@ -419,21 +428,23 @@ import { getContextValueByScope, initLambdaAssetMetadata } from '@lafken/resolve
 const contextBundler = getContextValueByScope(module, 'bundler');
 
 initLambdaAssetMetadata({
-  metadata,   // ResourceMetadata — provides filename, foldername, originalName, bundler
-  handlers,   // LambdaMetadata[] — provides each handler's name
+  metadata, // ResourceMetadata — provides filename, foldername, originalName, bundler
+  handlers, // LambdaMetadata[] — provides each handler's name
   contextBundler,
   streamingByMethod: { onOrderCreated: true }, // optional, per-method response streaming
-  afterBuild: (outputPath) => { /* optional post-build hook */ },
+  afterBuild: (outputPath) => {
+    /* optional post-build hook */
+  },
 });
 ```
 
-| Property | Type | Required | Description |
-|---|---|---|---|
-| `metadata` | `ResourceMetadata` | Yes | The decorated resource's metadata (`getResourceMetadata()`); provides `filename`, `foldername`, `originalName`, and its own `bundler` config. |
-| `handlers` | `LambdaMetadata[]` | Yes | The decorated handlers (`getResourceHandlerMetadata()`); each contributes its `name` as an exported method. |
-| `contextBundler` | `BundlerConfig` | No | App/module-level bundler config (typically `getContextValueByScope(module, 'bundler')`), used as a fallback when the resource sets no `bundler.minify`. |
-| `streamingByMethod` | `Record<string, boolean>` | No | Marks specific handler methods for response streaming (wrapped with `awslambda.streamifyResponse` at build time). |
-| `afterBuild` | `(outputPath: string) => void` | No | Called after the asset is bundled, with the output directory path. |
+| Property            | Type                           | Required | Description                                                                                                                                             |
+| ------------------- | ------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `metadata`          | `ResourceMetadata`             | Yes      | The decorated resource's metadata (`getResourceMetadata()`); provides `filename`, `foldername`, `originalName`, and its own `bundler` config.           |
+| `handlers`          | `LambdaMetadata[]`             | Yes      | The decorated handlers (`getResourceHandlerMetadata()`); each contributes its `name` as an exported method.                                             |
+| `contextBundler`    | `BundlerConfig`                | No       | App/module-level bundler config (typically `getContextValueByScope(module, 'bundler')`), used as a fallback when the resource sets no `bundler.minify`. |
+| `streamingByMethod` | `Record<string, boolean>`      | No       | Marks specific handler methods for response streaming (wrapped with `awslambda.streamifyResponse` at build time).                                       |
+| `afterBuild`        | `(outputPath: string) => void` | No       | Called after the asset is bundled, with the output directory path.                                                                                      |
 
 `lambdaAssets.initializeMetadata()`/`addLambda()` are the lower-level methods `initLambdaAssetMetadata()` and `LambdaHandler` call internally — resolvers should use `initLambdaAssetMetadata()` instead of calling them directly.
 
@@ -465,7 +476,11 @@ These functions are resolved lazily by CDKTN at synth time, regardless of the de
 `createApp()`/`createModule()` store their `globalConfig.lambda` under CDKTN construct context (`app`/`module` context names). These helpers read it back, which is how `LambdaHandler`'s [Configuration Resolution](#configuration-resolution) hierarchy (handler > module > app > default) is implemented — use them in a custom resolver to honor the same hierarchy for its own config.
 
 ```typescript
-import { getAppContext, getModuleContext, getContextValueByScope } from '@lafken/resolver';
+import {
+  getAppContext,
+  getModuleContext,
+  getContextValueByScope,
+} from '@lafken/resolver';
 
 // inside a resolver's create(module, resource)
 const appContext = getAppContext(module); // GlobalContext set on createApp()
@@ -475,12 +490,12 @@ const moduleContext = getModuleContext(module); // GlobalContext set on createMo
 const contextBundler = getContextValueByScope(module, 'bundler');
 ```
 
-| Function | Description |
-|---|---|
-| `getAppContext(scope)` | Returns the app-level `GlobalContext`. |
-| `getModuleContext(scope)` | Returns the module-level `GlobalContext`, if the module set one. |
-| `getContextValue(key, appContext, moduleContext)` | Returns `moduleContext[key] ?? appContext[key]`. |
-| `getContextValueByScope(scope, key)` | Combines the three calls above — resolves `appContext`/`moduleContext` from `scope` and returns the module-over-app value for `key`. |
+| Function                                          | Description                                                                                                                          |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `getAppContext(scope)`                            | Returns the app-level `GlobalContext`.                                                                                               |
+| `getModuleContext(scope)`                         | Returns the module-level `GlobalContext`, if the module set one.                                                                     |
+| `getContextValue(key, appContext, moduleContext)` | Returns `moduleContext[key] ?? appContext[key]`.                                                                                     |
+| `getContextValueByScope(scope, key)`              | Combines the three calls above — resolves `appContext`/`moduleContext` from `scope` and returns the module-over-app value for `key`. |
 
 ## Testing Utilities
 

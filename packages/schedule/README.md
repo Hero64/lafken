@@ -59,10 +59,10 @@ import { Schedule, Cron } from '@lafken/schedule/main';
 @Schedule()
 export class DataPipeline {
   @Cron({ schedule: 'cron(0 6 * * ? *)' })
-  ingestData() { }
+  ingestData() {}
 
   @Cron({ schedule: 'cron(30 6 * * ? *)' })
-  transformData() { }
+  transformData() {}
 }
 ```
 
@@ -119,14 +119,14 @@ midMonthAudit() {
 
 #### ScheduleTime Fields
 
-| Field     | Type                        | Default | Description          |
-| --------- | --------------------------- | ------- | -------------------- |
-| `minute`  | `number \| '*' \| '?'`     | `'*'`   | Minute (0–59)        |
-| `hour`    | `number \| '*' \| '?'`     | `'*'`   | Hour (0–23)          |
-| `day`     | `number \| '*' \| '?'`     | `'*'`   | Day of month (1–31)  |
-| `month`   | `number \| '*' \| '?'`     | `'*'`   | Month (1–12)         |
-| `weekDay` | `number \| string \| '?'`  | `'*'`   | Day of week (SUN–SAT or 1–7) |
-| `year`    | `number \| '*' \| '?'`     | `'*'`   | Year                 |
+| Field     | Type                      | Default | Description                  |
+| --------- | ------------------------- | ------- | ---------------------------- |
+| `minute`  | `number \| '*' \| '?'`    | `'*'`   | Minute (0–59)                |
+| `hour`    | `number \| '*' \| '?'`    | `'*'`   | Hour (0–23)                  |
+| `day`     | `number \| '*' \| '?'`    | `'*'`   | Day of month (1–31)          |
+| `month`   | `number \| '*' \| '?'`    | `'*'`   | Month (1–12)                 |
+| `weekDay` | `number \| string \| '?'` | `'*'`   | Day of week (SUN–SAT or 1–7) |
+| `year`    | `number \| '*' \| '?'`    | `'*'`   | Year                         |
 
 When `day` is set to a specific value, `weekDay` is automatically set to `'?'` and vice versa, following the AWS cron constraint.
 
@@ -149,15 +149,15 @@ When `day` is set to a specific value, `weekDay` is automatically set to `'?'` a
 cleanupExpiredSessions() { }
 ```
 
-| Option                  | Type                                     | Description                                                              |
-| ------------------------ | ----------------------------------------- | ------------------------------------------------------------------------- |
-| `timezone`               | `string`                                  | IANA timezone the schedule is evaluated in (e.g. `'America/Santiago'`). Defaults to UTC. |
-| `description`            | `string`                                  | Human-readable description shown in the AWS console. **See note below.**  |
-| `state`                  | `'enabled' \| 'disabled'`                 | Pauses the schedule without deleting it. Defaults to `'enabled'`.         |
-| `startDate` / `endDate`  | `string` (ISO 8601)                       | Window during which the schedule is allowed to trigger its target.        |
-| `flexibleWindowMinutes`  | `number`                                  | Runs in `FLEXIBLE` mode within this window (minutes) instead of firing at the exact time — useful to avoid thundering-herd invocations. Omit to run in `OFF` mode (exact time). |
-| `outputs`                | `ResourceOutputType<'arn' \| 'id'>`       | Exports the schedule's `arn`/`id` to SSM Parameter Store or a Terraform output. |
-| `ref`                    | `string`                                  | Registers the schedule as a named global reference, retrievable via `Refs.resourceValue('schedule::<ref>', attr)`. |
+| Option                  | Type                                | Description                                                                                                                                                                     |
+| ----------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `timezone`              | `string`                            | IANA timezone the schedule is evaluated in (e.g. `'America/Santiago'`). Defaults to UTC.                                                                                        |
+| `description`           | `string`                            | Human-readable description shown in the AWS console. **See note below.**                                                                                                        |
+| `state`                 | `'enabled' \| 'disabled'`           | Pauses the schedule without deleting it. Defaults to `'enabled'`.                                                                                                               |
+| `startDate` / `endDate` | `string` (ISO 8601)                 | Window during which the schedule is allowed to trigger its target.                                                                                                              |
+| `flexibleWindowMinutes` | `number`                            | Runs in `FLEXIBLE` mode within this window (minutes) instead of firing at the exact time — useful to avoid thundering-herd invocations. Omit to run in `OFF` mode (exact time). |
+| `outputs`               | `ResourceOutputType<'arn' \| 'id'>` | Exports the schedule's `arn`/`id` to SSM Parameter Store or a Terraform output.                                                                                                 |
+| `ref`                   | `string`                            | Registers the schedule as a named global reference, retrievable via `Refs.resourceValue('schedule::<ref>', attr)`.                                                              |
 
 > [!NOTE]
 > `description` is shared with the underlying Lambda: `@Cron`'s props are merged into the same handler metadata used to build the `LambdaHandler`, so the string you pass to `description` is applied to **both** the EventBridge Schedule's description **and** the Lambda function's description. There is currently no way to set a different description for each.

@@ -12,11 +12,7 @@ export type AccountRecovery = 'verified_email' | 'verified_phone_number' | 'admi
 
 export type AmazonProviderAttributes = 'email' | 'name' | 'postal_code' | 'user_id';
 export type AppleProviderAttributes =
-  | 'email'
-  | 'email_verified'
-  | 'first_name'
-  | 'last_name'
-  | 'name';
+  'email' | 'email_verified' | 'first_name' | 'last_name' | 'name';
 
 export type FacebookProviderAttributes =
   | 'id'
@@ -348,5 +344,4 @@ export interface ExternalUserPoolProps extends UserPoolCommon {
 }
 
 export type UserPoolProps<T extends ClassResource> =
-  | InternalUserPoolProps<T>
-  | ExternalUserPoolProps;
+  InternalUserPoolProps<T> | ExternalUserPoolProps;

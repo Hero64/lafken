@@ -3,11 +3,7 @@ import type { PayloadMetadata } from '../payload';
 export type BasicTypes = StringConstructor | NumberConstructor | BooleanConstructor;
 
 export type AllowedTypes =
-  | String
-  | Number
-  | Boolean
-  | Function
-  | [String | Number | Boolean | Function];
+  String | Number | Boolean | Function | [String | Number | Boolean | Function];
 
 export type AllowedTypesWithoutFunction = BasicTypes | [BasicTypes];
 
@@ -65,12 +61,7 @@ export interface AnyField extends BaseFieldMetadata {
 }
 
 export type FieldMetadata =
-  | StringField
-  | NumberField
-  | BooleanField
-  | ObjectField
-  | ArrayField
-  | AnyField;
+  StringField | NumberField | BooleanField | ObjectField | ArrayField | AnyField;
 
 export type FieldTypes = FieldMetadata['type'];
 export type PrimitiveTypes = Extract<FieldTypes, 'String' | 'Number' | 'Boolean'>;

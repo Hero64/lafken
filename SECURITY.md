@@ -35,25 +35,27 @@ If you discover a security vulnerability in Lafken, **do not** open a public iss
 
 ## Expected Timeline
 
-| Stage | Time |
-|-------|--------|
-| Initial acknowledgment | ≤ 48 hours |
-| Evaluation | ≤ 7 days |
-| Patch development | Variable (depends on severity) |
-| Patch available | Within 10 days of discovery |
-| Public disclosure | In coordination |
+| Stage                  | Time                           |
+| ---------------------- | ------------------------------ |
+| Initial acknowledgment | ≤ 48 hours                     |
+| Evaluation             | ≤ 7 days                       |
+| Patch development      | Variable (depends on severity) |
+| Patch available        | Within 10 days of discovery    |
+| Public disclosure      | In coordination                |
 
 ## Security Practices
 
 ### For Lafken Users
 
 - **Keep your dependencies updated**
+
   ```bash
   pnpm update
   pnpm audit
   ```
 
 - **Review dependency changes**
+
   ```bash
   git diff pnpm-lock.yaml
   ```
@@ -90,18 +92,16 @@ const lambdaRole = new IAMRole({
         new PolicyStatement({
           effect: Effect.ALLOW,
           actions: ['sqs:SendMessage'],
-          resources: [queue.arn]
-        })
-      ]
-    })
-  }
+          resources: [queue.arn],
+        }),
+      ],
+    }),
+  },
 });
 
 // ❌ BAD: Too many permissions
 const role = new IAMRole({
-  managedPolicies: [
-    ManagedPolicy.fromAwsManagedPolicyName('AdministratorAccess')
-  ]
+  managedPolicies: [ManagedPolicy.fromAwsManagedPolicyName('AdministratorAccess')],
 });
 ```
 
@@ -110,7 +110,7 @@ const role = new IAMRole({
 ```typescript
 // ✅ GOOD: Use AWS Secrets Manager
 const dbPassword = new SecretString({
-  value: dbSecret.secretValue
+  value: dbSecret.secretValue,
 });
 
 // ❌ BAD: Don't hardcode secrets
@@ -136,6 +136,7 @@ Lafken uses several tools to maintain security:
 - **SAST**: Static code analysis
 
 Run:
+
 ```bash
 pnpm audit
 npm audit fix  # Use caution, verify changes first
@@ -151,6 +152,7 @@ npm audit fix  # Use caution, verify changes first
 ## Security Contact
 
 For security reports:
+
 - 📧 **Email**: anibal.jorquera@example.com
 - 🔒 **GitHub Security Advisory**: [Report here](https://github.com/Hero64/lafken/security/advisories)
 

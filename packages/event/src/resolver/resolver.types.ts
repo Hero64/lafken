@@ -106,5 +106,4 @@ export interface ExternalEventRuleResolverProps extends EventRuleResolverBasePro
 }
 
 export type EventRuleResolverProps =
-  | InternalEventRuleResolverProps
-  | ExternalEventRuleResolverProps;
+  InternalEventRuleResolverProps | ExternalEventRuleResolverProps;

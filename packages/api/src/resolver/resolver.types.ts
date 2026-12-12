@@ -61,20 +61,13 @@ export interface NonPrivateEndpointConfigurationOptions {
 }
 
 export type EndpointConfigurationOptions =
-  | PrivateEndpointConfigurationOptions
-  | NonPrivateEndpointConfigurationOptions;
+  PrivateEndpointConfigurationOptions | NonPrivateEndpointConfigurationOptions;
 
 /**
  * HTTP methods allowed for CORS requests
  */
 export type CorsHttpMethod =
-  | 'GET'
-  | 'POST'
-  | 'PUT'
-  | 'DELETE'
-  | 'PATCH'
-  | 'HEAD'
-  | 'OPTIONS';
+  'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'HEAD' | 'OPTIONS';
 
 /**
  * CORS configuration options for API Gateway.

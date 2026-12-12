@@ -1,4 +1,5 @@
 ---
+
 name: 📚 Documentation Improvement
 description: Suggest improvements or corrections to documentation
 title: "[DOCS] "
@@ -7,19 +8,23 @@ assignees: []
 ---
 
 ## 🔍 Problem Location
+
 <!-- Indicate where the documentation issue is located -->
 
-- **File/Section**: 
-- **URL**: 
-- **Related Package**: 
+- **File/Section**:
+- **URL**:
+- **Related Package**:
 
 ## 📝 Issue Identified
+
 <!-- Describe what's wrong or missing in the documentation -->
 
 ## 💡 Improvement Suggestion
+
 <!-- Provide a solution or how the documentation should look -->
 
 ## 📄 Proposed Content Example
+
 <!-- You can provide the updated text or code examples -->
 
 ```markdown
@@ -29,6 +34,7 @@ Your proposal here
 ```
 
 ## 🎯 Impact
+
 <!-- Who is affected by this improvement? What's its importance? -->
 
 - [ ] Affects new users
@@ -38,9 +44,11 @@ Your proposal here
 - [ ] Improves structure/organization
 
 ## 📚 References
+
 <!-- Links to related documentation or similar issues -->
 
 ## 🔗 Affected Files
+
 <!-- List of files that need changes -->
 
 - [ ] README.md

@@ -53,19 +53,19 @@ export class UploadBucket {}
 
 #### Bucket Options
 
-| Option                | Type                                          | Default      | Description                                               |
-| --------------------- | --------------------------------------------- | ------------ | --------------------------------------------------------- |
-| `name`                | `string`                                      | class name   | S3 bucket name                                            |
-| `versioned`           | `boolean`                                     | `false`      | Enable object versioning                                  |
-| `acl`                 | `'private' \| 'public-read' \| 'public-read-write'` | —     | Access control list                                       |
-| `forceDestroy`        | `boolean`                                     | `false`      | Delete all objects when the bucket is destroyed            |
-| `eventBridgeEnabled`  | `boolean`                                     | `false`      | Send bucket events to Amazon EventBridge                  |
-| `transferAcceleration`| `boolean`                                     | `false`      | Enable CloudFront-based transfer acceleration             |
-| `tracing`             | `boolean`                                     | `false`      | Enable AWS X-Ray tracing on repository operations         |
-| `tags`                | `Record<string, string>`                      | —            | Tags applied to the bucket resource                       |
-| `lifeCycleRules`      | `Record<string, KeyLifeCycleRule>`            | —            | Object lifecycle management rules                         |
-| `ref`                 | `string`                                      | —            | Registers the bucket as a named global reference — see [Global References](#global-references) |
-| `outputs`             | `ResourceOutputType<BucketOutputAttributes>`  | —            | Exports bucket attributes to SSM/Terraform — see [Outputs](#outputs) |
+| Option                 | Type                                                | Default    | Description                                                                                    |
+| ---------------------- | --------------------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------- |
+| `name`                 | `string`                                            | class name | S3 bucket name                                                                                 |
+| `versioned`            | `boolean`                                           | `false`    | Enable object versioning                                                                       |
+| `acl`                  | `'private' \| 'public-read' \| 'public-read-write'` | —          | Access control list                                                                            |
+| `forceDestroy`         | `boolean`                                           | `false`    | Delete all objects when the bucket is destroyed                                                |
+| `eventBridgeEnabled`   | `boolean`                                           | `false`    | Send bucket events to Amazon EventBridge                                                       |
+| `transferAcceleration` | `boolean`                                           | `false`    | Enable CloudFront-based transfer acceleration                                                  |
+| `tracing`              | `boolean`                                           | `false`    | Enable AWS X-Ray tracing on repository operations                                              |
+| `tags`                 | `Record<string, string>`                            | —          | Tags applied to the bucket resource                                                            |
+| `lifeCycleRules`       | `Record<string, KeyLifeCycleRule>`                  | —          | Object lifecycle management rules                                                              |
+| `ref`                  | `string`                                            | —          | Registers the bucket as a named global reference — see [Global References](#global-references) |
+| `outputs`              | `ResourceOutputType<BucketOutputAttributes>`        | —          | Exports bucket attributes to SSM/Terraform — see [Outputs](#outputs)                           |
 
 ### External Buckets
 
@@ -110,32 +110,32 @@ export class LogBucket {}
 
 #### Expiration Options
 
-| Option                       | Type      | Description                                       |
-| ---------------------------- | --------- | ------------------------------------------------- |
-| `days`                       | `number`  | Delete objects after this many days                |
-| `date`                       | `Date`    | Delete objects after a specific date               |
-| `expiredObjectDeleteMarker`  | `boolean` | Remove expired object delete markers               |
+| Option                      | Type      | Description                          |
+| --------------------------- | --------- | ------------------------------------ |
+| `days`                      | `number`  | Delete objects after this many days  |
+| `date`                      | `Date`    | Delete objects after a specific date |
+| `expiredObjectDeleteMarker` | `boolean` | Remove expired object delete markers |
 
 > [!NOTE]
 > Only one expiration option can be set per rule.
 
 #### Condition Options
 
-| Option                   | Type     | Description                                   |
-| ------------------------ | -------- | --------------------------------------------- |
-| `objectSizeGreaterThan`  | `number` | Apply rule only to objects larger than (bytes) |
-| `objectSizeLessThan`     | `number` | Apply rule only to objects smaller than (bytes)|
+| Option                  | Type     | Description                                     |
+| ----------------------- | -------- | ----------------------------------------------- |
+| `objectSizeGreaterThan` | `number` | Apply rule only to objects larger than (bytes)  |
+| `objectSizeLessThan`    | `number` | Apply rule only to objects smaller than (bytes) |
 
 #### Available Storage Classes
 
-| Storage Class          | Description                                      |
-| ---------------------- | ------------------------------------------------ |
-| `standard_ia`          | Infrequent access, lower cost                    |
-| `onezone_ia`           | Single-AZ infrequent access                      |
-| `intelligent_tiering`  | Automatic cost optimization by access patterns   |
-| `glacier`              | Long-term archive (minutes to hours retrieval)   |
-| `glacier_ir`           | Instant retrieval archive                        |
-| `deep_archive`         | Lowest cost (12+ hours retrieval)                |
+| Storage Class         | Description                                    |
+| --------------------- | ---------------------------------------------- |
+| `standard_ia`         | Infrequent access, lower cost                  |
+| `onezone_ia`          | Single-AZ infrequent access                    |
+| `intelligent_tiering` | Automatic cost optimization by access patterns |
+| `glacier`             | Long-term archive (minutes to hours retrieval) |
+| `glacier_ir`          | Instant retrieval archive                      |
+| `deep_archive`        | Lowest cost (12+ hours retrieval)              |
 
 ### EventBridge Integration
 
@@ -165,11 +165,11 @@ export class DocumentBucket {}
 ```
 
 | Attribute                  | Description                                        |
-| --------------------------- | --------------------------------------------------- |
-| `id`                        | Name of the bucket                                 |
-| `arn`                        | ARN of the bucket (`arn:aws:s3:::bucketname`)      |
-| `bucketDomainName`           | Bucket domain name (`bucketname.s3.amazonaws.com`) |
-| `bucketRegionalDomainName`   | Region-specific bucket domain name                 |
+| -------------------------- | -------------------------------------------------- |
+| `id`                       | Name of the bucket                                 |
+| `arn`                      | ARN of the bucket (`arn:aws:s3:::bucketname`)      |
+| `bucketDomainName`         | Bucket domain name (`bucketname.s3.amazonaws.com`) |
+| `bucketRegionalDomainName` | Region-specific bucket domain name                 |
 
 ### Global References
 
@@ -306,14 +306,11 @@ export class TracedBucket {}
 The `BucketResolver` accepts a second argument with global defaults applied to all buckets. Per-bucket options override global ones:
 
 ```typescript
-new BucketResolver(
-  [AssetsBucket, LogBucket],
-  {
-    forceDestroy: true,
-    versioned: true,
-    tags: { team: 'platform' },
-  }
-);
+new BucketResolver([AssetsBucket, LogBucket], {
+  forceDestroy: true,
+  versioned: true,
+  tags: { team: 'platform' },
+});
 ```
 
 ### Extending Buckets
