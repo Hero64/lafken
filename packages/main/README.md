@@ -32,10 +32,7 @@ const billingModule = createModule({
 await createApp({
   name: 'my-app',
   modules: [userModule, billingModule],
-  resolvers: [
-    new ApiResolver({ restApi: { name: 'my-api' } }),
-    new QueueResolver(),
-  ],
+  resolvers: [new ApiResolver({ restApi: { name: 'my-api' } }), new QueueResolver()],
 });
 ```
 
@@ -80,27 +77,29 @@ await createApp({
 
 #### Application Options
 
-| Option              | Type                | Required | Description                                               |
-| ------------------- | ------------------- | -------- | --------------------------------------------------------- |
-| `name`              | `string`            | Yes      | Application name, used as the stack identifier             |
-| `modules`           | `ReturnType<typeof createModule>[]` | Yes | Modules created with `createModule()` — each entry is the async factory function it returns, not a `StackModule` instance directly |
-| `resolvers`         | `ResolverType[]`    | Yes      | Resolvers that process decorated resources                 |
-| `globalConfig`      | `GlobalConfig`      | No       | Shared Lambda, tag, and bundler settings for all resources  |
-| `awsProviderConfig` | `AwsProviderConfig` | No       | AWS provider settings (region, profile, etc.)              |
-| `state`             | `StateConfig`       | No       | Terraform state backend (`s3` or `local`)                  |
-| `extend`            | `(scope) => void`   | No       | Callback invoked after all resolvers finish                |
+| Option              | Type                                | Required | Description                                                                                                                        |
+| ------------------- | ----------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `name`              | `string`                            | Yes      | Application name, used as the stack identifier                                                                                     |
+| `modules`           | `ReturnType<typeof createModule>[]` | Yes      | Modules created with `createModule()` — each entry is the async factory function it returns, not a `StackModule` instance directly |
+| `resolvers`         | `ResolverType[]`                    | Yes      | Resolvers that process decorated resources                                                                                         |
+| `globalConfig`      | `GlobalConfig`                      | No       | Shared Lambda, tag, and bundler settings for all resources                                                                         |
+| `awsProviderConfig` | `AwsProviderConfig`                 | No       | AWS provider settings (region, profile, etc.)                                                                                      |
+| `state`             | `StateConfig`                       | No       | Terraform state backend (`s3` or `local`)                                                                                          |
+| `extend`            | `(scope) => void`                   | No       | Callback invoked after all resolvers finish                                                                                        |
 
 #### Return Value
 
 `createApp` resolves once the whole app has been built and synthesized to Terraform:
 
 ```typescript
-const { app, appStack } = await createApp({ /* ... */ });
+const { app, appStack } = await createApp({
+  /* ... */
+});
 ```
 
-| Property   | Type       | Description                                                          |
-| ---------- | ---------- | ---------------------------------------------------------------------- |
-| `app`      | `App`      | The root CDKTN `App` instance.                                         |
+| Property   | Type       | Description                                                                                            |
+| ---------- | ---------- | ------------------------------------------------------------------------------------------------------ |
+| `app`      | `App`      | The root CDKTN `App` instance.                                                                         |
 | `appStack` | `AppStack` | The `TerraformStack` created for this application — the same instance passed to the `extend` callback. |
 
 ### createModule
@@ -126,11 +125,11 @@ const orderModule = createModule({
 
 #### Module Options
 
-| Option         | Type              | Required | Description                                           |
-| -------------- | ----------------- | -------- | ----------------------------------------------------- |
-| `name`         | `string`          | Yes      | Module name, used as scope and tag identifier          |
-| `resources`    | `ClassResource[]` | Yes      | Decorated classes to be processed by resolvers         |
-| `globalConfig` | `GlobalConfig`    | No       | Lambda and tag settings scoped to this module          |
+| Option         | Type              | Required | Description                                    |
+| -------------- | ----------------- | -------- | ---------------------------------------------- |
+| `name`         | `string`          | Yes      | Module name, used as scope and tag identifier  |
+| `resources`    | `ClassResource[]` | Yes      | Decorated classes to be processed by resolvers |
+| `globalConfig` | `GlobalConfig`    | No       | Lambda and tag settings scoped to this module  |
 
 ### Global Configuration
 
@@ -150,23 +149,23 @@ handler-level  >  module-level  >  app-level  >  default
 
 Available under `globalConfig.lambda` at both the app and module level (everything except `tags` and `functionName`, which only make sense per-resource):
 
-| Option        | Type             | Description                                               |
-| ------------- | ---------------- | --------------------------------------------------------- |
-| `memory`      | `number`         | Memory allocation in MB                                   |
-| `timeout`     | `number`         | Execution timeout in seconds                              |
-| `runtime`     | `22 \| 24` | Node.js runtime version                                   |
-| `services`    | `Services[]`     | AWS services the Lambda can access (creates IAM role)     |
-| `enableTrace` | `boolean`        | Enable AWS X-Ray tracing                                  |
-| `env`         | `EnvironmentValue` | Environment variables for Lambda functions — merged in by `AppAspect`, see above |
-| `vpcConfig`   | `VpcConfig`      | VPC placement (`securityGroupIds`, `subnetIds`) — applied by `AppAspect`, see above |
-| `ephemeralStorage` | `number`    | `/tmp` size in MB (512–10240)                              |
-| `reservedConcurrency` | `number` | Caps concurrent executions (`0` throttles the function)   |
-| `architecture` | `'x86_64' \| 'arm64'` | Instruction set architecture                       |
-| `alias`       | `AliasConfig`    | Publishes a version and creates an alias, optionally with provisioned concurrency |
-| `loggingConfig` | `LoggingConfig` | CloudWatch log format, retention, and application/system log levels |
-| `layers`      | `string[]`       | Layer ARNs — merged across app, module, and handler levels, not overridden |
-| `outputs`     | `ResourceOutputType<LambdaOutputAttributes>` | Exports `arn`/`invokeArn`/`qualifiedArn` to SSM or as a Terraform output |
-| `ref`         | `string`         | Registers the function as a named global reference         |
+| Option                | Type                                         | Description                                                                         |
+| --------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `memory`              | `number`                                     | Memory allocation in MB                                                             |
+| `timeout`             | `number`                                     | Execution timeout in seconds                                                        |
+| `runtime`             | `22 \| 24`                                   | Node.js runtime version                                                             |
+| `services`            | `Services[]`                                 | AWS services the Lambda can access (creates IAM role)                               |
+| `enableTrace`         | `boolean`                                    | Enable AWS X-Ray tracing                                                            |
+| `env`                 | `EnvironmentValue`                           | Environment variables for Lambda functions — merged in by `AppAspect`, see above    |
+| `vpcConfig`           | `VpcConfig`                                  | VPC placement (`securityGroupIds`, `subnetIds`) — applied by `AppAspect`, see above |
+| `ephemeralStorage`    | `number`                                     | `/tmp` size in MB (512–10240)                                                       |
+| `reservedConcurrency` | `number`                                     | Caps concurrent executions (`0` throttles the function)                             |
+| `architecture`        | `'x86_64' \| 'arm64'`                        | Instruction set architecture                                                        |
+| `alias`               | `AliasConfig`                                | Publishes a version and creates an alias, optionally with provisioned concurrency   |
+| `loggingConfig`       | `LoggingConfig`                              | CloudWatch log format, retention, and application/system log levels                 |
+| `layers`              | `string[]`                                   | Layer ARNs — merged across app, module, and handler levels, not overridden          |
+| `outputs`             | `ResourceOutputType<LambdaOutputAttributes>` | Exports `arn`/`invokeArn`/`qualifiedArn` to SSM or as a Terraform output            |
+| `ref`                 | `string`                                     | Registers the function as a named global reference                                  |
 
 #### Bundler Configuration
 
@@ -178,27 +177,27 @@ globalConfig: {
 }
 ```
 
-| Option             | Type                    | Description                                               |
-| ------------------ | ----------------------- | ----------------------------------------------------------- |
-| `minify`           | `boolean`               | Enables minification — resource-level `bundler.minify` takes precedence when set |
+| Option             | Type                   | Description                                                                                                                                                         |
+| ------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minify`           | `boolean`              | Enables minification — resource-level `bundler.minify` takes precedence when set                                                                                    |
 | `externalPackages` | `(string \| RegExp)[]` | Extra packages to exclude from the bundle — accumulates across app, module, and resource levels, on top of the always-external `@aws-sdk/*`, `aws-lambda`, `node:*` |
 
 #### Available Services
 
 Services define which AWS resources the Lambda IAM role can access:
 
-| Service         | Description                      |
-| --------------- | -------------------------------- |
-| `dynamodb`      | Amazon DynamoDB                  |
-| `s3`            | Amazon S3                        |
-| `lambda`        | AWS Lambda                       |
-| `cloudwatch`    | Amazon CloudWatch Logs           |
-| `sqs`           | Amazon SQS                       |
-| `state_machine` | AWS Step Functions               |
-| `kms`           | AWS KMS                          |
+| Service         | Description                         |
+| --------------- | ----------------------------------- |
+| `dynamodb`      | Amazon DynamoDB                     |
+| `s3`            | Amazon S3                           |
+| `lambda`        | AWS Lambda                          |
+| `cloudwatch`    | Amazon CloudWatch Logs              |
+| `sqs`           | Amazon SQS                          |
+| `state_machine` | AWS Step Functions                  |
+| `kms`           | AWS KMS                             |
 | `ssm`           | AWS Systems Manager Parameter Store |
-| `event`         | Amazon EventBridge               |
-| `kinesis`       | Amazon Kinesis                   |
+| `event`         | Amazon EventBridge                  |
+| `kinesis`       | Amazon Kinesis                      |
 
 For fine-grained control, specify individual permissions:
 
@@ -208,7 +207,7 @@ services: [
   { type: 'dynamodb', permissions: ['Query', 'GetItem'] },
   { type: 's3', permissions: ['GetObject'], resources: ['arn:aws:s3:::my-bucket/*'] },
   { type: 'custom', serviceName: 'ses', permissions: ['SendEmail'] },
-]
+];
 ```
 
 #### Tags

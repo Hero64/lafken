@@ -21,7 +21,7 @@ Lafken leverages [CDKTN](https://github.com/open-constructs/cdk-terrain) (former
 
 If you find Lafken useful, please consider supporting the CDKTN project. Your support helps us grow the ecosystem and continue building better tools together.
 
-##  Key Features
+## Key Features
 
 - **Decorator-Based**: Define infrastructure with familiar TypeScript decorators
 - **Type-Safe**: Full TypeScript support with autocomplete for resources
@@ -95,15 +95,15 @@ export class HelloRequestEvent {
 }
 
 @Api({
-  path: '/hello'
+  path: '/hello',
 })
 export class HelloApi {
   @Get({
-    path: '/{name}'
+    path: '/{name}',
   })
   greet(@Event(HelloRequestEvent) event: HelloRequestEvent) {
     return {
-      message: `Hello, ${event.name}!`
+      message: `Hello, ${event.name}!`,
     };
   }
 }
@@ -134,6 +134,7 @@ createApp({
 ```
 
 That's it! Lafken generates all the AWS infrastructure:
+
 - API Gateway REST API
 - Lambda function
 - IAM roles with least-privilege permissions
@@ -166,9 +167,11 @@ export class UserApi {
         // AWS Systems Manager Parameter Store
         API_KEY: getSSMValue('/my-app/api-key'),
       },
-    }
+    },
   })
-  getUser() { /* ... */ }
+  getUser() {
+    /* ... */
+  }
 }
 ```
 
@@ -217,8 +220,8 @@ Each key is a resource scope, and the value is a union of valid resource names f
 Now you get full autocomplete:
 
 ```ts
-getResourceValue('dynamo::my-table', 'arn')    // ✓ TypeScript knows this is valid
-getResourceValue('dynamo::invalid', 'arn')      // ✗ TypeScript error
+getResourceValue('dynamo::my-table', 'arn'); // ✓ TypeScript knows this is valid
+getResourceValue('dynamo::invalid', 'arn'); // ✗ TypeScript error
 ```
 
 ### More Reference Functions
@@ -233,9 +236,15 @@ Extend Lafken with your own AWS services:
 import { ResolverType } from '@lafken/resolver';
 
 export class MyServiceResolver implements ResolverType {
-  async beforeCreate(scope) { /* Shared resources */ }
-  async create(module, resource) { /* Process resource */ }
-  async afterCreate(scope) { /* Configure integrations */ }
+  async beforeCreate(scope) {
+    /* Shared resources */
+  }
+  async create(module, resource) {
+    /* Process resource */
+  }
+  async afterCreate(scope) {
+    /* Configure integrations */
+  }
 }
 ```
 
@@ -243,21 +252,21 @@ export class MyServiceResolver implements ResolverType {
 
 Lafken is organized into focused packages. Here's what each does:
 
-| Package | Purpose |
-|---------|---------|
-| **@lafken/main** | Core engine - create apps and modules |
-| **@lafken/api** | REST APIs with API Gateway |
-| **@lafken/queue** | SQS queues and message processing |
-| **@lafken/event** | EventBridge event rules and buses |
-| **@lafken/pubsub** | AppSync Events channels for real-time pub/sub |
-| **@lafken/schedule** | Scheduled Lambda functions |
-| **@lafken/state-machine** | Step Functions workflows |
-| **@lafken/bucket** | S3 bucket management |
-| **@lafken/dynamo** | DynamoDB tables |
-| **@lafken/auth** | Cognito authentication |
-| **@lafken/standalone** | Standalone Lambda functions |
-| **@lafken/resolver** | Base utilities for creating resolvers |
-| **@lafken/common** | Decorators and type utilities |
+| Package                   | Purpose                                       |
+| ------------------------- | --------------------------------------------- |
+| **@lafken/main**          | Core engine - create apps and modules         |
+| **@lafken/api**           | REST APIs with API Gateway                    |
+| **@lafken/queue**         | SQS queues and message processing             |
+| **@lafken/event**         | EventBridge event rules and buses             |
+| **@lafken/pubsub**        | AppSync Events channels for real-time pub/sub |
+| **@lafken/schedule**      | Scheduled Lambda functions                    |
+| **@lafken/state-machine** | Step Functions workflows                      |
+| **@lafken/bucket**        | S3 bucket management                          |
+| **@lafken/dynamo**        | DynamoDB tables                               |
+| **@lafken/auth**          | Cognito authentication                        |
+| **@lafken/standalone**    | Standalone Lambda functions                   |
+| **@lafken/resolver**      | Base utilities for creating resolvers         |
+| **@lafken/common**        | Decorators and type utilities                 |
 
 **View full documentation for each package:**
 

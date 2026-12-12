@@ -310,6 +310,37 @@ describe('event resolver', () => {
       });
     });
 
+    it('should transform dynamodb attribute filters', async () => {
+      @EventRule()
+      class TestEvent {
+        @Rule({
+          integration: 'dynamodb',
+          pattern: {
+            source: 'Users',
+            detail: {
+              keys: { id: 'abc' },
+              newImage: { count: 5, active: true },
+              oldImage: { name: { prefix: 'a' }, score: { numeric: ['>', 0] } },
+            },
+          },
+        })
+        onDynamoEvent() {}
+      }
+
+      const { stack, module } = setupTestingStackWithModule();
+      const resolver = new EventRuleResolver();
+
+      await resolver.beforeCreate(stack as unknown as AppStack);
+      await resolver.create(module as unknown as AppModule, TestEvent);
+
+      const synthesized = Testing.synth(stack);
+      expect(synthesized).toHaveResourceWithProperties(CloudwatchEventRule, {
+        name: 'onDynamoEvent-TestEvent',
+        event_pattern:
+          '${jsonencode({"source" = ["dynamodb.Users"], "detail-type" = ["db:stream"], "detail" = {"dynamodb" = {"Keys" = {"id" = {"S" = ["abc"]}}, "NewImage" = {"count" = {"N" = [5]}, "active" = {"BOOL" = [true]}}, "OldImage" = {"name" = {"S" = [{"prefix" = "a"}]}, "score" = {"N" = [{"numeric" = [">", 0]}]}}}}})}',
+      });
+    });
+
     it('should call LambdaHandler with correct config', async () => {
       @EventRule()
       class TestEvent {

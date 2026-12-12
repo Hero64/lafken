@@ -19,8 +19,7 @@ interface RequiredName {
 }
 
 export type ModelMetadata<T extends Function> =
-  | (TableProvisioned<T> & RequiredName)
-  | (TablePayPerRequest<T> & RequiredName);
+  (TableProvisioned<T> & RequiredName) | (TablePayPerRequest<T> & RequiredName);
 
 export type OperationExpression<E> = OnlyOne<{
   lessThan: E;

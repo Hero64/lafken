@@ -38,7 +38,7 @@ Commits follow Conventional Commits (`feat(api): ...`), enforced by commitlint/h
    - `beforeCreate(scope)` — shared resources
    - `create(module, resource)` — process each decorated resource
    - `afterCreate(scope)` — wire integrations
-   Resolvers inspect decorated classes via `getResourceMetadata()` / `getResourceHandlerMetadata()`.
+     Resolvers inspect decorated classes via `getResourceMetadata()` / `getResourceHandlerMetadata()`.
 3. **Modules** (`packages/main/src/module/`) group resources with shared config; **Apps** (`createApp`) orchestrate modules + resolvers. A decorator's `type` must match a registered resolver or the resource is silently unhandled.
 
 ### Packages
@@ -59,7 +59,7 @@ Complex resolvers use factory chains, e.g. API: RestApi → ResourceFactory → 
 
 ## Testing
 
-- **Critical**: decorators only work in build mode. Call `enableBuildEnvVariable()` from `@lafken/common` *before* declaring decorated classes in a test, or metadata reflection silently fails.
+- **Critical**: decorators only work in build mode. Call `enableBuildEnvVariable()` from `@lafken/common` _before_ declaring decorated classes in a test, or metadata reflection silently fails.
 - Use `setupTestingStack()` from `@lafken/resolver` for CDKTN test stubs and `matchTemplate()` from cdktn testing to assert on generated Terraform.
 - Tests are `src/**/*.spec.ts`, run by vitest with an SWC plugin providing decorator metadata (see any package's `vitest.config.ts`).
 

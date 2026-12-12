@@ -204,8 +204,7 @@ export interface ExternalUserClientProps extends UserPoolClientCommon {
 }
 
 export type UserClientProps<T extends Function> =
-  | InternalUserClientProps<T>
-  | ExternalUserClientProps;
+  InternalUserClientProps<T> | ExternalUserClientProps;
 
 export interface InternalUserPoolClientProps extends InternalUserClientProps<any> {
   userPoolId: string;

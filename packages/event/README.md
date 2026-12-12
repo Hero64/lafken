@@ -64,7 +64,7 @@ export class InventoryEvents {
       detailType: ['stock.updated'],
     },
   })
-  onStockUpdate(@Event() event: any) { }
+  onStockUpdate(@Event() event: any) {}
 
   @Rule({
     pattern: {
@@ -72,7 +72,7 @@ export class InventoryEvents {
       detailType: ['stock.depleted'],
     },
   })
-  onStockDepleted(@Event() event: any) { }
+  onStockDepleted(@Event() event: any) {}
 }
 ```
 
@@ -97,11 +97,11 @@ onPaymentEvent(@Event() event: any) {
 
 #### Pattern Fields
 
-| Field        | Type       | Description                                          |
-| ------------ | ---------- | ---------------------------------------------------- |
-| `source`     | `string`   | Event source identifier (required)                   |
-| `detailType` | `string[]` | Event type names to match                            |
-| `detail`     | `object`   | Attribute-level filtering on the event payload       |
+| Field        | Type       | Description                                    |
+| ------------ | ---------- | ---------------------------------------------- |
+| `source`     | `string`   | Event source identifier (required)             |
+| `detailType` | `string[]` | Event type names to match                      |
+| `detail`     | `object`   | Attribute-level filtering on the event payload |
 
 ### S3 Integration
 
@@ -129,11 +129,11 @@ onImageUploaded(@Event() event: any) {
 
 #### S3 Pattern Options
 
-| Field                 | Type                               | Description                                  |
-| --------------------- | ---------------------------------- | -------------------------------------------- |
-| `detailType`          | `S3DetailType[]`                   | `'Object Created'` or `'Object Deleted'`     |
-| `detail.bucket.name`  | `string[]`                         | Bucket names to match                        |
-| `detail.object.key`   | `(string \| S3ObjectKey)[]`        | Object keys or prefix/suffix patterns        |
+| Field                | Type                        | Description                              |
+| -------------------- | --------------------------- | ---------------------------------------- |
+| `detailType`         | `S3DetailType[]`            | `'Object Created'` or `'Object Deleted'` |
+| `detail.bucket.name` | `string[]`                  | Bucket names to match                    |
+| `detail.object.key`  | `(string \| S3ObjectKey)[]` | Object keys or prefix/suffix patterns    |
 
 Object key filters support `prefix` and `suffix` matching:
 
@@ -173,13 +173,13 @@ onCustomerChange(@Event() event: any) {
 
 #### DynamoDB Pattern Options
 
-| Field              | Type                                    | Description                                   |
-| ------------------ | --------------------------------------- | --------------------------------------------- |
-| `source`           | `string`                                | DynamoDB table name                           |
+| Field              | Type                                   | Description                                   |
+| ------------------ | -------------------------------------- | --------------------------------------------- |
+| `source`           | `string`                               | DynamoDB table name                           |
 | `detail.eventName` | `('INSERT' \| 'MODIFY' \| 'REMOVE')[]` | Stream event types to match                   |
-| `detail.keys`      | `DynamoAttributeFilters`                | Filter by primary key values                  |
-| `detail.newImage`  | `DynamoAttributeFilters`                | Filter by new item attributes (after change)  |
-| `detail.oldImage`  | `DynamoAttributeFilters`                | Filter by old item attributes (before change) |
+| `detail.keys`      | `DynamoAttributeFilters`               | Filter by primary key values                  |
+| `detail.newImage`  | `DynamoAttributeFilters`               | Filter by new item attributes (after change)  |
+| `detail.oldImage`  | `DynamoAttributeFilters`               | Filter by old item attributes (before change) |
 
 Attribute filters support EventBridge content-based filtering patterns:
 
@@ -198,18 +198,18 @@ detail: {
 
 #### Available Filter Patterns
 
-| Pattern               | Example                                   | Description                        |
-| --------------------- | ----------------------------------------- | ---------------------------------- |
-| Exact match           | `'value'`                                 | Matches exact string or number     |
-| `prefix`              | `{ prefix: 'usr_' }`                     | Starts with                        |
-| `suffix`              | `{ suffix: '.com' }`                     | Ends with                          |
-| `wildcard`            | `{ wildcard: 'dir/*.png' }`               | Matches using a `*` wildcard       |
-| `cidr`                | `{ cidr: '10.0.0.0/24' }`                 | Matches an IPv4/IPv6 address against a CIDR block |
-| `anything-but`        | `{ 'anything-but': 'admin' }`            | Matches everything except          |
-| `numeric`             | `{ numeric: ['>', 100] }`                | Numeric comparison                 |
-| `numeric` (range)     | `{ numeric: ['>=', 0, '<', 100] }`       | Numeric range                      |
-| `exists`              | `{ exists: true }`                        | Field exists or does not exist     |
-| `equals-ignore-case`  | `{ 'equals-ignore-case': 'active' }`     | Case-insensitive string match      |
+| Pattern              | Example                              | Description                                       |
+| -------------------- | ------------------------------------ | ------------------------------------------------- |
+| Exact match          | `'value'`                            | Matches exact string or number                    |
+| `prefix`             | `{ prefix: 'usr_' }`                 | Starts with                                       |
+| `suffix`             | `{ suffix: '.com' }`                 | Ends with                                         |
+| `wildcard`           | `{ wildcard: 'dir/*.png' }`          | Matches using a `*` wildcard                      |
+| `cidr`               | `{ cidr: '10.0.0.0/24' }`            | Matches an IPv4/IPv6 address against a CIDR block |
+| `anything-but`       | `{ 'anything-but': 'admin' }`        | Matches everything except                         |
+| `numeric`            | `{ numeric: ['>', 100] }`            | Numeric comparison                                |
+| `numeric` (range)    | `{ numeric: ['>=', 0, '<', 100] }`   | Numeric range                                     |
+| `exists`             | `{ exists: true }`                   | Field exists or does not exist                    |
+| `equals-ignore-case` | `{ 'equals-ignore-case': 'active' }` | Case-insensitive string match                     |
 
 `prefix`, `suffix`, and `anything-but` also accept a nested `equals-ignore-case` to match case-insensitively:
 
@@ -220,7 +220,7 @@ detail: {
 }
 ```
 
-Use the `$or` operator to match if *any* of several field conditions are met, across one or more fields:
+Use the `$or` operator to match if _any_ of several field conditions are met, across one or more fields:
 
 ```typescript
 detail: {
@@ -275,13 +275,13 @@ createApp({
 
 #### Event Bus Options
 
-| Option     | Type                                                | Description                                                             |
-| ---------- | ---------------------------------------------------- | ------------------------------------------------------------------------ |
-| `busName`  | `string`                                             | Name of the EventBridge bus. `'default'` is reserved for the built-in bus. |
-| `isExternal` | `boolean`                                          | When `true`, references an existing bus by `busName` instead of creating one. |
-| `outputs`  | `ResourceOutputType<'arn' \| 'id'>`                  | Exports the bus's `arn`/`id` to SSM Parameter Store or a Terraform output. |
-| `ref`      | `string`                                             | Registers the bus as a named global reference, retrievable via `Refs.resourceValue('event-bus::<ref>', attr)`. |
-| `extend`   | `(props: { scope, eventBus }) => void`               | Apply additional CDKTN configuration to the created/referenced bus.       |
+| Option       | Type                                   | Description                                                                                                    |
+| ------------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `busName`    | `string`                               | Name of the EventBridge bus. `'default'` is reserved for the built-in bus.                                     |
+| `isExternal` | `boolean`                              | When `true`, references an existing bus by `busName` instead of creating one.                                  |
+| `outputs`    | `ResourceOutputType<'arn' \| 'id'>`    | Exports the bus's `arn`/`id` to SSM Parameter Store or a Terraform output.                                     |
+| `ref`        | `string`                               | Registers the bus as a named global reference, retrievable via `Refs.resourceValue('event-bus::<ref>', attr)`. |
+| `extend`     | `(props: { scope, eventBus }) => void` | Apply additional CDKTN configuration to the created/referenced bus.                                            |
 
 ```typescript
 new EventRuleResolver({

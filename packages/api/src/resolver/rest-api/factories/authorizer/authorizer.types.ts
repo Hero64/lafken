@@ -34,9 +34,7 @@ export interface AuthorizerDataApiKey {
 }
 
 export type AuthorizerData =
-  | AuthorizerDataCustom
-  | AuthorizerDataCognito
-  | AuthorizerDataApiKey;
+  AuthorizerDataCustom | AuthorizerDataCognito | AuthorizerDataApiKey;
 
 export interface GetAuthorizerProps {
   fullPath: string;

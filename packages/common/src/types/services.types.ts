@@ -99,11 +99,7 @@ export type SSMPermissions =
   | 'PutParameter';
 
 export type EventPermissions =
-  | 'DescribeEventRule'
-  | 'DescribeEventBus'
-  | 'DescribeRule'
-  | 'PutEvents'
-  | 'PutRule';
+  'DescribeEventRule' | 'DescribeEventBus' | 'DescribeRule' | 'PutEvents' | 'PutRule';
 
 export type KinesisPermissions =
   | 'PutRecord'

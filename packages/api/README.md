@@ -68,9 +68,9 @@ If no configuration is passed to `ApiResolver`, a default API Gateway is created
 
 The `definition` option on `restApi` controls **how API Gateway generates and manages your API structure**. It accepts two values:
 
-| Value      | Default | Description                                                                                           |
-| ---------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `resource` | ✅      | Each element of the API (resources, methods, integrations, models, validators, authorizers, docs) is created as an individual Terraform resource. |
+| Value      | Default | Description                                                                                                                                              |
+| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resource` | ✅      | Each element of the API (resources, methods, integrations, models, validators, authorizers, docs) is created as an individual Terraform resource.        |
 | `openapi`  |         | The whole API structure is assembled into a single OpenAPI 3.0 document (with `x-amazon-apigateway-*` extensions) and imported into the REST API `body`. |
 
 ```typescript
@@ -113,7 +113,9 @@ export class ArticleApi {
     summary: 'Get article by id',
     description: 'Get the full article details',
   })
-  getById() { /* ... */ }
+  getById() {
+    /* ... */
+  }
 }
 ```
 
@@ -129,17 +131,17 @@ All AWS service integrations work in both modes (`bucket`, `dynamodb`, `queue`, 
 
 Beyond `cors`, `stages`, `auth`, and `definition` shown above, `restApi` accepts:
 
-| Option | Type | Description |
-| ------ | ---- | ----------- |
-| `methodSettings` | `MethodSettings` | Default caching/logging/metrics/throttling for every method of every stage. A stage's own `methodSettings` overrides this default, and `@Api`/method-level settings override both. |
-| `defaultResponses` | `ApiDefaultResponse` | Overrides the body of API Gateway's own gateway responses (`unauthorized`, `throttled`, `default4xx`, `wafFiltered`, ...) — the responses API Gateway returns before your integration ever runs. |
-| `outputs` | `ResourceOutputType<'arn' \| 'id' \| 'executionArn'>` | Exports REST API attributes to SSM Parameter Store or as Terraform outputs. |
-| `ref` | `string` | Registers the API as a named global reference, retrievable elsewhere via `Refs.resourceValue('api::<ref>', attr)`. |
-| `apiKeySource` | `'header' \| 'authorizer'` | Where API Gateway reads the API key from for key-validated methods. |
-| `supportedMediaTypes` | `string[]` | Binary media (`Content-Type`) types the API accepts/returns. |
-| `endpointConfiguration` | `{ type: 'edge' \| 'regional' \| 'private', ... }` | API Gateway endpoint type; `private` additionally requires `vpcEndpointIds`. |
-| `disableExecuteApiEndpoint` | `boolean` | Disables the default `execute-api` endpoint — use when the API is only exposed through a custom domain. |
-| `minCompressionSize` | `number` | Minimum response size (bytes) before API Gateway compresses it. |
+| Option                      | Type                                                  | Description                                                                                                                                                                                      |
+| --------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `methodSettings`            | `MethodSettings`                                      | Default caching/logging/metrics/throttling for every method of every stage. A stage's own `methodSettings` overrides this default, and `@Api`/method-level settings override both.               |
+| `defaultResponses`          | `ApiDefaultResponse`                                  | Overrides the body of API Gateway's own gateway responses (`unauthorized`, `throttled`, `default4xx`, `wafFiltered`, ...) — the responses API Gateway returns before your integration ever runs. |
+| `outputs`                   | `ResourceOutputType<'arn' \| 'id' \| 'executionArn'>` | Exports REST API attributes to SSM Parameter Store or as Terraform outputs.                                                                                                                      |
+| `ref`                       | `string`                                              | Registers the API as a named global reference, retrievable elsewhere via `Refs.resourceValue('api::<ref>', attr)`.                                                                               |
+| `apiKeySource`              | `'header' \| 'authorizer'`                            | Where API Gateway reads the API key from for key-validated methods.                                                                                                                              |
+| `supportedMediaTypes`       | `string[]`                                            | Binary media (`Content-Type`) types the API accepts/returns.                                                                                                                                     |
+| `endpointConfiguration`     | `{ type: 'edge' \| 'regional' \| 'private', ... }`    | API Gateway endpoint type; `private` additionally requires `vpcEndpointIds`.                                                                                                                     |
+| `disableExecuteApiEndpoint` | `boolean`                                             | Disables the default `execute-api` endpoint — use when the API is only exposed through a custom domain.                                                                                          |
+| `minCompressionSize`        | `number`                                              | Minimum response size (bytes) before API Gateway compresses it.                                                                                                                                  |
 
 ```typescript
 new ApiResolver({
@@ -221,19 +223,27 @@ class ArticleApi {
 
 Handler methods receive structured input through the `@Event` decorator combined with an `@ApiRequest` class. Field decorators specify where each value is extracted from in the HTTP request:
 
-| Decorator        | Source                         | Always Required |
-| ---------------- | ------------------------------ | --------------- |
-| `@BodyParam`     | Request body                   | Yes (default)   |
-| `@PathParam`     | URL path parameter             | Yes (always)    |
-| `@QueryParam`    | Query string parameter         | Yes (default)   |
-| `@HeaderParam`   | HTTP header                    | Yes (default)   |
-| `@ContextParam`  | API Gateway request context    | Yes (always)    |
+| Decorator        | Source                           | Always Required                    |
+| ---------------- | -------------------------------- | ---------------------------------- |
+| `@BodyParam`     | Request body                     | Yes (default)                      |
+| `@PathParam`     | URL path parameter               | Yes (always)                       |
+| `@QueryParam`    | Query string parameter           | Yes (default)                      |
+| `@HeaderParam`   | HTTP header                      | Yes (default)                      |
+| `@ContextParam`  | API Gateway request context      | Yes (always)                       |
 | `@VelocityParam` | Raw Velocity template expression | — (not part of the OpenAPI schema) |
 
 These decorators generate a fully resolved Velocity `requestTemplate` internally, mapping each field to the correct source.
 
 ```typescript
-import { Api, Post, Event, ApiRequest, PathParam, BodyParam, QueryParam } from '@lafken/api/main';
+import {
+  Api,
+  Post,
+  Event,
+  ApiRequest,
+  PathParam,
+  BodyParam,
+  QueryParam,
+} from '@lafken/api/main';
 
 @ApiRequest()
 class CreateCommentPayload {
@@ -301,8 +311,12 @@ The generated model schema nests them as OpenAPI does, and the runtime validator
 element outside the enum:
 
 ```json
-{ "type": "array", "minItems": 1, "uniqueItems": true,
-  "items": { "type": "string", "enum": ["fire", "water", "grass"] } }
+{
+  "type": "array",
+  "minItems": 1,
+  "uniqueItems": true,
+  "items": { "type": "string", "enum": ["fire", "water", "grass"] }
+}
 ```
 
 `@ResField` accepts the same `items` option for response fields.
@@ -373,14 +387,14 @@ HTTP methods can integrate directly with AWS services without an intermediate La
 
 Supported integrations:
 
-| Integration      | Actions                        |
-| ---------------- | ------------------------------ |
-| `bucket`         | `Download`, `Upload`, `Delete` |
-| `dynamodb`       | `Query`, `Put`, `Delete`       |
-| `queue`          | `SendMessage`                  |
-| `state-machine`  | `Start`, `Stop`, `Status`      |
-| `event-bridge`   | `PutEvents`                    |
-| `kinesis`        | `PutRecord`                    |
+| Integration     | Actions                        |
+| --------------- | ------------------------------ |
+| `bucket`        | `Download`, `Upload`, `Delete` |
+| `dynamodb`      | `Query`, `Put`, `Delete`       |
+| `queue`         | `SendMessage`                  |
+| `state-machine` | `Start`, `Stop`, `Status`      |
+| `event-bridge`  | `PutEvents`                    |
+| `kinesis`       | `PutRecord`                    |
 
 #### S3 Bucket Integration
 
@@ -593,11 +607,7 @@ When `eventBusName` is omitted, the event is published to the default event bus.
 #### Kinesis Integration
 
 ```typescript
-import {
-  Api,
-  Post,
-  type KinesisPutRecordIntegrationResponse,
-} from '@lafken/api/main';
+import { Api, Post, type KinesisPutRecordIntegrationResponse } from '@lafken/api/main';
 import { Refs } from '@lafken/common';
 
 @Api({ path: '/tracking' })
@@ -848,7 +858,9 @@ Apply to all methods in a class:
   path: '/admin',
   auth: { authorizerName: 'platform-api-key' },
 })
-class AdminApi { /* ... */ }
+class AdminApi {
+  /* ... */
+}
 ```
 
 Apply to a specific method:

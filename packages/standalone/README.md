@@ -54,10 +54,10 @@ import { Standalone, Handler } from '@lafken/standalone/main';
 @Standalone()
 export class NotificationFunctions {
   @Handler()
-  sendEmail() { }
+  sendEmail() {}
 
   @Handler()
-  sendSms() { }
+  sendSms() {}
 }
 ```
 
@@ -104,19 +104,19 @@ processOrder() { }
 
 #### `invoke.permission` Options
 
-| Option          | Type                                          | Description                                                                 |
-| --------------- | --------------------------------------------- | --------------------------------------------------------------------------- |
-| `principal`     | `string`                                      | Service principal allowed to invoke the function (e.g. `apigateway.amazonaws.com`) |
-| `sourceArn`     | `string`                                      | Restricts invocation to a specific source ARN. Use `Refs.resourceValue()` to reference another resource's ARN |
-| `sourceAccount` | `string`                                      | Restricts invocation to a specific source AWS account                       |
+| Option          | Type     | Description                                                                                                   |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
+| `principal`     | `string` | Service principal allowed to invoke the function (e.g. `apigateway.amazonaws.com`)                            |
+| `sourceArn`     | `string` | Restricts invocation to a specific source ARN. Use `Refs.resourceValue()` to reference another resource's ARN |
+| `sourceAccount` | `string` | Restricts invocation to a specific source AWS account                                                         |
 
 #### `invoke.role` Options
 
-| Option      | Type             | Description                                                  |
-| ----------- | ---------------- | ---------------------------------------------------------- |
-| `principal` | `string`         | Trust principal allowed to assume the invoke role          |
-| `services`  | `Services[]`     | Additional IAM policy statements to attach to the role     |
-| `ref`       | `string`         | Name to register the created role as a global reference    |
+| Option      | Type         | Description                                             |
+| ----------- | ------------ | ------------------------------------------------------- |
+| `principal` | `string`     | Trust principal allowed to assume the invoke role       |
+| `services`  | `Services[]` | Additional IAM policy statements to attach to the role  |
+| `ref`       | `string`     | Name to register the created role as a global reference |
 
 ### Handler Payload
 
@@ -196,12 +196,12 @@ export class PaymentFunctions {
       memory: 256,
     },
   })
-  processPayment() { }
+  processPayment() {}
 
   @Handler({
     ref: 'refundPaymentLambda',
   })
-  refundPayment() { }
+  refundPayment() {}
 }
 
 const paymentModule = createModule({

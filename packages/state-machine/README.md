@@ -108,14 +108,14 @@ export class DelayedWorkflow {}
 
 Beyond `startAt`, `@StateMachine` accepts these state-machine-level options:
 
-| Option | Type | Description |
-| --- | --- | --- |
-| `executionType` | `'STANDARD' \| 'EXPRESS'` | `STANDARD` for long-running, exactly-once workflows; `EXPRESS` for high-throughput, short-duration ones. |
-| `services` | `Services[]` | Additional IAM permissions for the state machine's role — see [AWS Service Integrations](#aws-service-integrations). |
-| `loggingConfiguration` | `object` | Enables CloudWatch Logs for execution history: `logGroupName`, `level` (`'all'\|'error'\|'fatal'\|'off'`), `includeExecutionData`, `retentionInDays`. |
-| `enableTrace` | `boolean` | Enables AWS X-Ray tracing for the state machine. |
-| `outputs` | `ResourceOutputType<'id' \| 'arn' \| 'stateMachineVersionArn'>` | Exports an attribute to SSM Parameter Store or as a Terraform output. |
-| `ref` | `string` | Registers the state machine as a named global reference, retrievable via `Refs.resourceValue('state-machine::<ref>', attr)`. |
+| Option                 | Type                                                            | Description                                                                                                                                           |
+| ---------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `executionType`        | `'STANDARD' \| 'EXPRESS'`                                       | `STANDARD` for long-running, exactly-once workflows; `EXPRESS` for high-throughput, short-duration ones.                                              |
+| `services`             | `Services[]`                                                    | Additional IAM permissions for the state machine's role — see [AWS Service Integrations](#aws-service-integrations).                                  |
+| `loggingConfiguration` | `object`                                                        | Enables CloudWatch Logs for execution history: `logGroupName`, `level` (`'all'\|'error'\|'fatal'\|'off'`), `includeExecutionData`, `retentionInDays`. |
+| `enableTrace`          | `boolean`                                                       | Enables AWS X-Ray tracing for the state machine.                                                                                                      |
+| `outputs`              | `ResourceOutputType<'id' \| 'arn' \| 'stateMachineVersionArn'>` | Exports an attribute to SSM Parameter Store or as a Terraform output.                                                                                 |
+| `ref`                  | `string`                                                        | Registers the state machine as a named global reference, retrievable via `Refs.resourceValue('state-machine::<ref>', attr)`.                          |
 
 ```typescript
 @StateMachine({
@@ -251,7 +251,12 @@ Complex workflows often require sub-workflows for parallel execution or iteratio
 A Map state iterates over a collection and executes a set of states for each item:
 
 ```typescript
-import { StateMachine, NestedStateMachine, State, Event } from '@lafken/state-machine/main';
+import {
+  StateMachine,
+  NestedStateMachine,
+  State,
+  Event,
+} from '@lafken/state-machine/main';
 
 @NestedStateMachine({
   startAt: 'processItem',
@@ -304,13 +309,13 @@ For large collections, run each iteration as its own state machine execution wit
 export class BatchOrderWorkflow {}
 ```
 
-| Option | Type | Description |
-| --- | --- | --- |
-| `executionType` | `'standard' \| 'express'` | Execution mode for each iteration's underlying execution. |
-| `itemReader` | `object` | Source of the items to iterate: JSON/JSONL/manifest from S3 (`source`, `bucket`, `key`, optional `itemsPointer`/`maxItems`) or CSV (`source: 'csv'`, plus `headers: { location, titles? }`/`delimiter`). |
-| `resultWriter` | `object` | Where iteration results are written — `bucket`, `prefix`, and optional `config: { outputType, transformation }` (`'JSON'\|'JSONL'`, `'NONE'\|'COMPACT'\|'FLATTEN'`). |
-| `toleratedFailurePercentage` / `toleratedFailureCount` | `number \| JSONata` | Maximum share/count of failed items before the whole Map state is considered failed. |
-| `maxItemsPerBatch` | `number \| JSONata` | Maximum number of items processed per batch. |
+| Option                                                 | Type                      | Description                                                                                                                                                                                              |
+| ------------------------------------------------------ | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `executionType`                                        | `'standard' \| 'express'` | Execution mode for each iteration's underlying execution.                                                                                                                                                |
+| `itemReader`                                           | `object`                  | Source of the items to iterate: JSON/JSONL/manifest from S3 (`source`, `bucket`, `key`, optional `itemsPointer`/`maxItems`) or CSV (`source: 'csv'`, plus `headers: { location, titles? }`/`delimiter`). |
+| `resultWriter`                                         | `object`                  | Where iteration results are written — `bucket`, `prefix`, and optional `config: { outputType, transformation }` (`'JSON'\|'JSONL'`, `'NONE'\|'COMPACT'\|'FLATTEN'`).                                     |
+| `toleratedFailurePercentage` / `toleratedFailureCount` | `number \| JSONata`       | Maximum share/count of failed items before the whole Map state is considered failed.                                                                                                                     |
+| `maxItemsPerBatch`                                     | `number \| JSONata`       | Maximum number of items processed per batch.                                                                                                                                                             |
 
 `itemReader`/`resultWriter` buckets are automatically granted S3 read/write permissions on the state machine's role — no need to add them to `services`.
 
@@ -409,14 +414,14 @@ riskyOperation(@Event('{% $states.input %}') input: any) {
 }
 ```
 
-| Retry option | Type | Description |
-| --- | --- | --- |
-| `errorEquals` | `ErrorType[]` | Error names that trigger this retry. |
-| `intervalSeconds` | `number` | Seconds to wait before the first retry attempt. |
-| `maxAttempt` | `number` | Maximum number of retry attempts. |
-| `backoffRate` | `number` | Multiplier applied to `intervalSeconds` after each retry. |
-| `maxDelaySeconds` | `number` | Caps the exponential backoff delay between retries. |
-| `jitterStrategy` | `'FULL' \| 'NONE'` | `'FULL'` adds up to 100% random jitter to the delay; `'NONE'` disables it. |
+| Retry option      | Type               | Description                                                                |
+| ----------------- | ------------------ | -------------------------------------------------------------------------- |
+| `errorEquals`     | `ErrorType[]`      | Error names that trigger this retry.                                       |
+| `intervalSeconds` | `number`           | Seconds to wait before the first retry attempt.                            |
+| `maxAttempt`      | `number`           | Maximum number of retry attempts.                                          |
+| `backoffRate`     | `number`           | Multiplier applied to `intervalSeconds` after each retry.                  |
+| `maxDelaySeconds` | `number`           | Caps the exponential backoff delay between retries.                        |
+| `jitterStrategy`  | `'FULL' \| 'NONE'` | `'FULL'` adds up to 100% random jitter to the delay; `'NONE'` disables it. |
 
 ### State Events & Payloads
 
@@ -468,12 +473,12 @@ export class InvoiceWorkflow {
 
 Available `@Param` contexts:
 
-| Context          | Description                                 | Example sources                        |
-| ---------------- | ------------------------------------------- | -------------------------------------- |
-| `input`          | Values from the state input                 | Any field name (e.g. `'orderId'`)      |
-| `execution`      | Execution metadata                          | `'id'`, `'name'`, `'start_time'`       |
-| `state`          | Current state metadata                      | `'entered_time'`, `'name'`             |
-| `state_machine`  | State machine metadata                      | `'id'`, `'name'`                       |
-| `task`           | Task metadata                               | `'token'`                              |
-| `custom`         | A hardcoded value                           | Use `value` instead of `source`        |
-| `jsonata`        | A dynamic JSONata expression                | Use `value` with a JSONata string      |
+| Context         | Description                  | Example sources                   |
+| --------------- | ---------------------------- | --------------------------------- |
+| `input`         | Values from the state input  | Any field name (e.g. `'orderId'`) |
+| `execution`     | Execution metadata           | `'id'`, `'name'`, `'start_time'`  |
+| `state`         | Current state metadata       | `'entered_time'`, `'name'`        |
+| `state_machine` | State machine metadata       | `'id'`, `'name'`                  |
+| `task`          | Task metadata                | `'token'`                         |
+| `custom`        | A hardcoded value            | Use `value` instead of `source`   |
+| `jsonata`       | A dynamic JSONata expression | Use `value` with a JSONata string |

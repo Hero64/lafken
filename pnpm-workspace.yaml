@@ -3,46 +3,57 @@ packages:
   - packages/*
 
 allowBuilds:
-  '@swc/core': false
+  "@swc/core": false
 
 catalog:
-  '@aws-sdk/client-dynamodb': ^3.1134.0
-  '@aws-sdk/client-s3': ^3.1134.0
-  '@aws-sdk/client-sqs': ^3.1134.0
-  '@aws-sdk/credential-provider-node': ^3.972.83
-  '@aws-sdk/util-dynamodb': ^3.996.7
-  '@biomejs/biome': 2.5.13
-  '@cdktn/provider-aws': ^25.5.0
-  '@cdktn/vitest': ^0.1.0
-  '@commitlint/cli': ^21.2.1
-  '@commitlint/config-conventional': ^21.2.0
-  '@smithy/signature-v4': ^5.7.0
-  '@smithy/types': ^4.18.0
-  '@swc/core': ^1.16.2
-  '@swc/helpers': ^0.5.23
-  '@types/aws-lambda': ^8.10.162
-  '@types/node': 26.6.1
-  '@vitest/coverage-v8': ^5.0.1
+  "@aws-sdk/client-dynamodb": ^3.1189.0
+  "@aws-sdk/client-s3": ^3.1189.0
+  "@aws-sdk/client-sqs": ^3.1189.0
+  "@aws-sdk/credential-provider-node": ^3.972.102
+  "@aws-sdk/util-dynamodb": ^3.996.10
+  "@biomejs/biome": 2.6.11
+  "@cdktn/provider-aws": ^26.1.0
+  "@cdktn/vitest": ^0.1.0
+  "@commitlint/cli": ^21.3.0
+  "@commitlint/config-conventional": ^21.3.0
+  "@smithy/signature-v4": ^5.7.6
+  "@smithy/types": ^4.21.0
+  "@swc/core": ^1.16.30
+  "@swc/helpers": ^0.5.24
+  "@types/aws-lambda": ^8.10.165
+  "@types/node": 26.6.12
+  "@vitest/coverage-v8": ^5.1.2
   aws-sdk-client-mock: ^4.1.0
-  cdktn: ^0.24.0
-  cdktn-cli: ^0.24.0
+  cdktn: ^0.25.2
+  cdktn-cli: ^0.25.2
   constructs: ^10.8.0
-  dayjs: 1.11.21
+  dayjs: 1.11.23
   husky: 9.1.7
-  lint-staged: 17.5.1
+  lint-staged: 17.7.0
   reflect-metadata: ^0.2.2
-  rolldown: 1.2.9
-  turbo: 2.10.13
+  rolldown: 1.5.0
+  turbo: 2.11.14
   typescript: 7.0.2
-  unplugin-swc: ^1.6.0
-  vitest: ^5.0.1
+  unplugin-swc: ^2.0.0
+  vitest: ^5.1.2
 
 minimumReleaseAgeExclude:
-  - '@aws-sdk/client-dynamodb@3.1090.0'
-  - '@aws-sdk/client-s3@3.1090.0'
-  - '@aws-sdk/client-sqs@3.1090.0'
+  - "@aws-sdk/client-dynamodb@3.1090.0"
+  - "@aws-sdk/client-s3@3.1090.0"
+  - "@aws-sdk/client-sqs@3.1090.0"
+  - "@biomejs/biome@2.6.11"
+  - "@biomejs/cli-android-arm64@2.6.11"
+  - "@biomejs/cli-android-x64@2.6.11"
+  - "@biomejs/cli-darwin-arm64@2.6.11"
+  - "@biomejs/cli-darwin-x64@2.6.11"
+  - "@biomejs/cli-linux-arm64-musl@2.6.11"
+  - "@biomejs/cli-linux-arm64@2.6.11"
+  - "@biomejs/cli-linux-x64-musl@2.6.11"
+  - "@biomejs/cli-linux-x64@2.6.11"
+  - "@biomejs/cli-win32-arm64@2.6.11"
+  - "@biomejs/cli-win32-x64@2.6.11"
 
 onlyBuiltDependencies:
-  - '@swc/core'
+  - "@swc/core"
   - aws-sdk
   - esbuild

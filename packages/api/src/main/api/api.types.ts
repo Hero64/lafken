@@ -54,9 +54,7 @@ export type MethodLoggingLevel = 'off' | 'error' | 'info';
  *   authorization response header.
  */
 export type UnauthorizedCacheControlHeaderStrategy =
-  | 'fail_with_403'
-  | 'succeed_with_response_header'
-  | 'succeed_without_response_header';
+  'fail_with_403' | 'succeed_with_response_header' | 'succeed_without_response_header';
 
 export interface MethodSettings {
   /**
@@ -394,8 +392,7 @@ export interface BucketUploadDeleteIntegrationServiceProps
 }
 
 export type BucketIntegrationServiceProps =
-  | BucketDownloadIntegrationServiceProps
-  | BucketUploadDeleteIntegrationServiceProps;
+  BucketDownloadIntegrationServiceProps | BucketUploadDeleteIntegrationServiceProps;
 
 /**
  * Supported actions for Step Functions state machine direct integrations.
@@ -481,8 +478,7 @@ export interface DynamoDbPutDeleteIntegrationServiceProps
 }
 
 export type DynamoDbIntegrationServiceProps =
-  | DynamoDbQueryIntegrationServiceProps
-  | DynamoDbPutDeleteIntegrationServiceProps;
+  DynamoDbQueryIntegrationServiceProps | DynamoDbPutDeleteIntegrationServiceProps;
 
 /**
  * Supported actions for SQS queue direct integrations.
