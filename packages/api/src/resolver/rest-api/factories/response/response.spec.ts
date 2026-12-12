@@ -302,6 +302,88 @@ describe('Response factory', () => {
   });
 });
 
+describe('Response factory - responseHeaders', () => {
+  enableBuildEnvVariable();
+
+  it('should add static headers to every response, letting cors win on conflicts', () => {
+    const { restApi, stack } = setupInternalTestingRestApi({
+      responseHeaders: {
+        'X-Content-Type-Options': 'nosniff',
+        Vary: 'Accept',
+      },
+    });
+
+    const method = new ApiGatewayMethod(stack, 'test-method', {
+      authorization: 'NONE',
+      httpMethod: 'GET',
+      resourceId: '',
+      restApiId: restApi.id,
+    });
+
+    const integration = new ApiGatewayIntegration(stack, 'test-integration', {
+      httpMethod: method.httpMethod,
+      resourceId: '',
+      restApiId: restApi.id,
+      type: '',
+    });
+
+    restApi.responseFactory.createResponses(
+      method,
+      integration,
+      [{ statusCode: '200' }, { statusCode: '500' }],
+      'test',
+      { allowOrigins: 'https://example.com' }
+    );
+
+    const synthesized = Testing.synth(stack);
+
+    for (const statusCode of ['200', '500']) {
+      expect(synthesized).toHaveResourceWithProperties(ApiGatewayMethodResponse, {
+        status_code: statusCode,
+        response_parameters: {
+          'method.response.header.X-Content-Type-Options': false,
+          'method.response.header.Vary': false,
+          'method.response.header.Access-Control-Allow-Origin': false,
+        },
+      });
+      expect(synthesized).toHaveResourceWithProperties(ApiGatewayIntegrationResponse, {
+        status_code: statusCode,
+        response_parameters: {
+          'method.response.header.X-Content-Type-Options': "'nosniff'",
+          'method.response.header.Vary': "'Origin'",
+          'method.response.header.Access-Control-Allow-Origin': "'https://example.com'",
+        },
+      });
+    }
+  });
+
+  it('should add static headers to openapi integration responses', () => {
+    const { restApi } = setupInternalTestingRestApi({
+      definition: 'openapi',
+      responseHeaders: { 'X-Content-Type-Options': 'nosniff' },
+    });
+
+    const { operationResponses, integrationResponses } =
+      restApi.responseFactory.buildResponseFragments([{ statusCode: '200' }], 'test');
+
+    expect(operationResponses['200'].headers).toEqual({
+      'X-Content-Type-Options': { schema: { type: 'string' } },
+    });
+    expect(integrationResponses.default.responseParameters).toEqual({
+      'method.response.header.X-Content-Type-Options': "'nosniff'",
+    });
+  });
+
+  it('should reject a value with a single quote or an invalid header name', () => {
+    expect(() =>
+      setupInternalTestingRestApi({ responseHeaders: { 'X-Test': "it's" } })
+    ).toThrow(/single quote/);
+    expect(() =>
+      setupInternalTestingRestApi({ responseHeaders: { 'X Test': 'value' } })
+    ).toThrow(/not a valid HTTP header name/);
+  });
+});
+
 describe('Response factory - openapi mode', () => {
   enableBuildEnvVariable();
 

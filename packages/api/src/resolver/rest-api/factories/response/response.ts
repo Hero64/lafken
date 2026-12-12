@@ -13,14 +13,43 @@ import type {
 } from '../openapi/openapi.types';
 
 const METHOD_RESPONSE_HEADER_PREFIX = 'method.response.header.';
+const HEADER_NAME_PATTERN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 
 export class ResponseFactory {
   private responses: TerraformResource[] = [];
   private corsHelper = new CorsHelper();
-  constructor(private scope: RestApi) {}
+  private staticHeaders: Record<string, string>;
+
+  constructor(
+    private scope: RestApi,
+    responseHeaders: Record<string, string> = {}
+  ) {
+    this.staticHeaders = {};
+    for (const [name, value] of Object.entries(responseHeaders)) {
+      if (!HEADER_NAME_PATTERN.test(name)) {
+        throw new Error(`responseHeaders: "${name}" is not a valid HTTP header name.`);
+      }
+      if (value.includes("'")) {
+        throw new Error(
+          `responseHeaders: the value of "${name}" cannot contain a single quote, API Gateway wraps static header values in single quotes.`
+        );
+      }
+      this.staticHeaders[`${METHOD_RESPONSE_HEADER_PREFIX}${name}`] = `'${value}'`;
+    }
+  }
 
   get resources() {
     return this.responses;
+  }
+
+  /** The static `responseHeaders`, rekeyed for a gateway response's own prefix. */
+  get gatewayResponseHeaders(): Record<string, string> {
+    return Object.fromEntries(
+      Object.entries(this.staticHeaders).map(([key, value]) => [
+        key.replace(METHOD_RESPONSE_HEADER_PREFIX, 'gatewayresponse.header.'),
+        value,
+      ])
+    );
   }
 
   /**
@@ -38,7 +67,7 @@ export class ResponseFactory {
 
     for (const response of responses) {
       const responseName = `${baseName}-${response.statusCode}`;
-      const { methodParameters, integrationParameters } = this.mergeCorsParameters(
+      const { methodParameters, integrationParameters } = this.mergeHeaderParameters(
         response,
         cors
       );
@@ -68,17 +97,20 @@ export class ResponseFactory {
     return { operationResponses, integrationResponses };
   }
 
-  private mergeCorsParameters(response: ResponseHandler, cors?: CorsOptions) {
-    const corsHeaders = this.corsHelper.isEnabled(cors)
-      ? this.corsHelper.buildActualResponseHeaders(cors, response.statusCode)
-      : {};
+  private mergeHeaderParameters(response: ResponseHandler, cors?: CorsOptions) {
+    const headers = {
+      ...this.staticHeaders,
+      ...(this.corsHelper.isEnabled(cors)
+        ? this.corsHelper.buildActualResponseHeaders(cors, response.statusCode)
+        : {}),
+    };
 
     return {
       methodParameters: {
         ...response.methodParameters,
-        ...this.corsHelper.buildMethodResponseParameters(corsHeaders),
+        ...this.corsHelper.buildMethodResponseParameters(headers),
       },
-      integrationParameters: { ...response.integrationParameters, ...corsHeaders },
+      integrationParameters: { ...response.integrationParameters, ...headers },
     };
   }
 
@@ -123,7 +155,7 @@ export class ResponseFactory {
   ) {
     for (const response of responses) {
       const responseName = `${baseName}-${response.statusCode}`;
-      const { methodParameters, integrationParameters } = this.mergeCorsParameters(
+      const { methodParameters, integrationParameters } = this.mergeHeaderParameters(
         response,
         cors
       );

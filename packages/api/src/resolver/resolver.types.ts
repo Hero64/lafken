@@ -397,6 +397,28 @@ export interface BaseApiProps {
   defaultResponses?: ApiDefaultResponse;
 
   /**
+   * Static headers added to every response of the REST API.
+   *
+   * Each entry becomes a header on every method response of every
+   * non-proxy integration, and on the gateway responses API Gateway emits
+   * before reaching the integration (`default4xx`/`default5xx` plus any
+   * `defaultResponses` override). Values are literal strings and must not
+   * contain a single quote. CORS headers win over a header with the same name.
+   *
+   * Lambda proxy integrations (`integrationType: 'aws-proxy'`) return the
+   * Lambda response verbatim, so the handler must set these headers itself.
+   *
+   * @example
+   * {
+   *   responseHeaders: {
+   *     'Strict-Transport-Security': 'max-age=31536000',
+   *     'X-Content-Type-Options': 'nosniff',
+   *   }
+   * }
+   */
+  responseHeaders?: Record<string, string>;
+
+  /**
    * Description of the API Gateway REST API.
    *
    * Provides a human-readable summary of the API's purpose,
