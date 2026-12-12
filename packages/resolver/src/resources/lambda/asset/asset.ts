@@ -124,6 +124,7 @@ class LambdaAssets {
                 },
               },
               {
+                debugName: 'module',
                 name(moduleId) {
                   if (prebuildPath === moduleId) return null;
                   return basename(moduleId, extname(moduleId));
