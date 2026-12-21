@@ -6,11 +6,11 @@ allowBuilds:
   "@swc/core": false
 
 catalog:
-  "@aws-sdk/client-dynamodb": ^3.1189.0
-  "@aws-sdk/client-s3": ^3.1189.0
-  "@aws-sdk/client-sqs": ^3.1189.0
-  "@aws-sdk/credential-provider-node": ^3.972.102
-  "@aws-sdk/util-dynamodb": ^3.996.10
+  "@aws-sdk/client-dynamodb": ^3.1193.0
+  "@aws-sdk/client-s3": ^3.1193.0
+  "@aws-sdk/client-sqs": ^3.1193.0
+  "@aws-sdk/credential-provider-node": ^3.973.2
+  "@aws-sdk/util-dynamodb": ^3.996.11
   "@biomejs/biome": 2.6.11
   "@cdktn/provider-aws": ^26.1.0
   "@cdktn/vitest": ^0.1.0
