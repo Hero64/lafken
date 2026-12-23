@@ -69,7 +69,7 @@ export const createRepository = <E extends ClassResource>(
     },
     async listObjects(props: InputWithoutBucket<ListObjectsV2CommandInput>) {
       let allContents: ListObjectsV2CommandOutput['Contents'] = [];
-      let nextToken: string | undefined;
+      let nextToken = props.ContinuationToken;
 
       do {
         const command: ListObjectsV2Command = new ListObjectsV2Command({
@@ -80,7 +80,7 @@ export const createRepository = <E extends ClassResource>(
 
         const response: ListObjectsV2CommandOutput = await bucketClient.send(command);
         allContents = [...allContents, ...(response.Contents || [])];
-        nextToken = response.IsTruncated ? response.ContinuationToken : undefined;
+        nextToken = response.IsTruncated ? response.NextContinuationToken : undefined;
       } while (nextToken);
 
       return { Contents: allContents };

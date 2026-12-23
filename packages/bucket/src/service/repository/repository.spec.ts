@@ -113,17 +113,35 @@ describe('createRepository', () => {
       .mockResolvedValueOnce({
         Contents: [{ Key: 'a.txt' }],
         IsTruncated: true,
-        ContinuationToken: 'token-1',
+        NextContinuationToken: 'token-1',
       })
       .mockResolvedValueOnce({
         Contents: [{ Key: 'b.txt' }],
+        IsTruncated: true,
+        NextContinuationToken: 'token-2',
+      })
+      .mockResolvedValueOnce({
+        Contents: [{ Key: 'c.txt' }],
         IsTruncated: false,
       });
 
     const response = await repository.listObjects({});
 
     expect(sendMock).toHaveBeenCalledWith(expect.any(ListObjectsV2Command));
-    expect(response.Contents).toEqual([{ Key: 'a.txt' }, { Key: 'b.txt' }]);
+    expect(
+      sendMock.mock.calls.map(([command]) => command.input.ContinuationToken)
+    ).toEqual([undefined, 'token-1', 'token-2']);
+    expect(response.Contents).toEqual([
+      { Key: 'a.txt' },
+      { Key: 'b.txt' },
+      { Key: 'c.txt' },
+    ]);
+  });
+
+  it('should start listing from the given continuation token', async () => {
+    await repository.listObjects({ ContinuationToken: 'start' });
+
+    expect(sendMock.mock.calls[0][0].input.ContinuationToken).toBe('start');
   });
 
   describe('custom client', () => {
