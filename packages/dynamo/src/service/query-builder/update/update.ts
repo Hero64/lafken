@@ -144,7 +144,11 @@ export class UpdateBuilder<
       this.attributeNames[`#${key}`] = key;
       const name = `#${keyName}`;
 
-      if (typeof values[key] === 'object' && !Array.isArray(values[key])) {
+      if (
+        typeof values[key] === 'object' &&
+        values[key] !== null &&
+        !Array.isArray(values[key])
+      ) {
         const keys = Object.keys(values[key] || {});
         const updateResolverKey = keys.find((key) => updateResolverKeys.has(key));
 
@@ -189,19 +193,26 @@ export class UpdateBuilder<
     return filterExpression.join(',').trim();
   }
 
-  private removeValues(values: ObjectToBoolean<Item<E>>) {
+  private removeValues(values: ObjectToBoolean<Item<E>>, names: string[] = []) {
     const removedKeys: string[] = [];
     for (const key in values) {
-      const keyValue = `#${key}`;
+      const currentKeyNames = [...names, key];
       if (typeof values[key] === 'boolean') {
-        this.attributeNames[`#${key}`] = key;
-        removedKeys.push(keyValue);
+        for (const name of currentKeyNames) {
+          this.attributeNames[`#${name}`] = name;
+        }
+        removedKeys.push(`#${currentKeyNames.join('.#')}`);
         continue;
       }
 
       if (values[key] !== undefined) {
-        const removed = this.removeValues(values[key] as ObjectToBoolean<Item<E>>);
-        removedKeys.push(removed);
+        const removed = this.removeValues(
+          values[key] as ObjectToBoolean<Item<E>>,
+          currentKeyNames
+        );
+        if (removed) {
+          removedKeys.push(removed);
+        }
       }
     }
 
