@@ -4,7 +4,6 @@ import type {
   ApiNames,
   ApiReferenceNames,
   ClassResource,
-  GetResourceProps,
   ResourceOutputType,
 } from '@lafken/common';
 import type { AppStack } from '@lafken/resolver';
@@ -38,9 +37,7 @@ export interface PrivateEndpointConfigurationOptions {
    * Set of VPC endpoint identifiers.
    * Supported only when endpoint type is `PRIVATE`.
    */
-  vpcEndpointIds:
-    | string[]
-    | ((props: Omit<GetResourceProps, 'getResourceValue'>) => string[]);
+  vpcEndpointIds: string[];
 }
 
 /**
@@ -64,37 +61,49 @@ export interface NonPrivateEndpointConfigurationOptions {
 }
 
 export type EndpointConfigurationOptions =
-  | PrivateEndpointConfigurationOptions
-  | NonPrivateEndpointConfigurationOptions;
+  PrivateEndpointConfigurationOptions | NonPrivateEndpointConfigurationOptions;
 
 /**
  * HTTP methods allowed for CORS requests
  */
 export type CorsHttpMethod =
-  | 'GET'
-  | 'POST'
-  | 'PUT'
-  | 'DELETE'
-  | 'PATCH'
-  | 'HEAD'
-  | 'OPTIONS';
+  'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'HEAD' | 'OPTIONS';
 
 /**
- * CORS configuration options for API Gateway
+ * CORS configuration options for API Gateway.
+ *
+ * Generates the `OPTIONS` preflight method and adds the CORS headers to the
+ * responses declared by each handler. Two cases are out of reach and must be
+ * handled elsewhere:
+ *
+ * - Handlers using `integrationType: 'aws-proxy'` (including `@Streaming()`).
+ *   A proxy integration returns the Lambda response verbatim, so API Gateway
+ *   never applies response mappings: the Lambda itself has to return the CORS
+ *   headers.
+ * - Gateway responses of an external REST API: `DEFAULT_4XX`/`DEFAULT_5XX` are
+ *   still overridden, replacing whatever the API owner configured.
  */
 export interface CorsOptions {
   /**
-   * Specifies the origins that are allowed to make requests to the API.
+   * Specifies the origin that is allowed to make requests to the API.
    * Can be:
-   * - `true`: Allow all origins (*)
-   * - `false`: Disable CORS
-   * - `string`: Single origin (e.g., 'https://example.com')
-   * - `string[]`: Multiple specific origins
-   * - `RegExp`: Pattern to match origins
+   * - `true`: Allow all origins (`*`)
+   * - `false`: Disable CORS, no header is emitted
+   * - `string`: Single origin (e.g., 'https://example.com'): scheme, host and
+   *   optional port, with no path or trailing slash
    *
-   * @default false
+   * Only one origin is supported. `Access-Control-Allow-Origin` holds a single
+   * value, and the gateway responses API Gateway emits before reaching the
+   * integration are rendered by a non-VTL template that cannot match the
+   * request origin against a list, so a multi-origin API would answer its
+   * errors for one origin only. Configure the origin per deployment instead.
+   *
+   * `*` cannot be combined with {@link CorsOptions.allowCredentials} — browsers
+   * reject that pair.
+   *
+   * @default true when `cors` is set
    */
-  allowOrigins?: boolean | string | string[] | RegExp;
+  allowOrigins?: boolean | string;
 
   /**
    * Specifies the HTTP methods that are allowed when accessing the resource.
@@ -106,10 +115,13 @@ export interface CorsOptions {
   /**
    * Specifies the headers that are allowed in the actual request.
    * Can be:
-   * - `true`: Allow all headers (*)
+   * - `true`: Allow all headers (`*,Authorization`, as `*` never covers
+   *   `Authorization`). Not allowed with {@link CorsOptions.allowCredentials},
+   *   where browsers read `*` literally.
+   * - `false`: No `Access-Control-Allow-Headers` header
    * - `string[]`: Specific headers to allow
    *
-   * @default true
+   * @default ['Content-Type', 'X-Amz-Date', 'Authorization', 'X-Api-Key', 'X-Amz-Security-Token']
    */
   allowHeaders?: boolean | string[];
 
@@ -140,6 +152,12 @@ export interface CorsOptions {
   /**
    * Indicates whether to add CORS headers to error responses.
    * This is useful for handling CORS in error scenarios.
+   *
+   * Covers the `4xx`/`5xx` responses declared by the handler and API Gateway's
+   * own gateway responses (request validation, authorizer rejections,
+   * throttling), through `DEFAULT_4XX`/`DEFAULT_5XX` and any overridden
+   * `defaultResponses`. When `false`, a browser reports those errors as a
+   * CORS failure rather than as the status code.
    *
    * @default true
    */
@@ -370,6 +388,28 @@ export interface BaseApiProps {
    * }
    */
   defaultResponses?: ApiDefaultResponse;
+
+  /**
+   * Static headers added to every response of the REST API.
+   *
+   * Each entry becomes a header on every method response of every
+   * non-proxy integration, and on the gateway responses API Gateway emits
+   * before reaching the integration (`default4xx`/`default5xx` plus any
+   * `defaultResponses` override). Values are literal strings and must not
+   * contain a single quote. CORS headers win over a header with the same name.
+   *
+   * Lambda proxy integrations (`integrationType: 'aws-proxy'`) return the
+   * Lambda response verbatim, so the handler must set these headers itself.
+   *
+   * @example
+   * {
+   *   responseHeaders: {
+   *     'Strict-Transport-Security': 'max-age=31536000',
+   *     'X-Content-Type-Options': 'nosniff',
+   *   }
+   * }
+   */
+  responseHeaders?: Record<string, string>;
 
   /**
    * Description of the API Gateway REST API.

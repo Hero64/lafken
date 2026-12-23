@@ -1,6 +1,6 @@
 {
   "name": "@lafken/queue",
-  "version": "0.15.0",
+  "version": "0.16.7",
   "private": false,
   "description": "Define SQS queues and consumers using TypeScript decorators - automatic infrastructure generation with Lafken",
   "keywords": [
@@ -75,7 +75,6 @@
     "@swc/helpers": "catalog:",
     "@types/aws-lambda": "catalog:",
     "@vitest/coverage-v8": "catalog:",
-    "@vitest/runner": "catalog:",
     "cdktn": "catalog:",
     "@cdktn/vitest": "catalog:",
     "constructs": "catalog:",

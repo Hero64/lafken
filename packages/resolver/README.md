@@ -1,6 +1,6 @@
 # @lafken/resolver
 
-`@lafken/resolver` is the foundation package for building custom resolvers within the Lafken framework. It provides the `ResolverType` interface, infrastructure primitives (`LambdaHandler`, `Role`, `Environment`), and a global resource tracking system (`lafkenResource`) that enable developers to integrate any AWS service into Lafken.
+`@lafken/resolver` is the foundation package for building custom resolvers within the Lafken framework. It provides the `ResolverType` interface, infrastructure primitives (`LambdaHandler`, `Role`), Lambda asset bundling (`initLambdaAssetMetadata`/`lambdaAssets`), and a global resource tracking system (`lafkenResource`) that enable developers to integrate any AWS service into Lafken.
 
 If you want to create your own resolver — for example, to support a new AWS service or a custom integration — this package gives you everything you need.
 
@@ -75,10 +75,10 @@ import {
 } from '@lafken/common';
 import {
   type AppModule,
-  type AppStack,
-  type ResolverType,
+  getContextValueByScope,
+  initLambdaAssetMetadata,
   LambdaHandler,
-  lambdaAssets,
+  type ResolverType,
 } from '@lafken/resolver';
 import { SnsTopic } from '@cdktn/provider-aws/lib/sns-topic';
 import { SnsTopicSubscription } from '@cdktn/provider-aws/lib/sns-topic-subscription';
@@ -90,15 +90,10 @@ export class SnsResolver implements ResolverType {
   public create(module: AppModule, resource: ClassResource) {
     const metadata: ResourceMetadata = getResourceMetadata(resource);
     const handlers = getResourceHandlerMetadata<PublishMetadata>(resource);
+    const contextBundler = getContextValueByScope(module, 'bundler');
 
-    // Initialize Lambda build assets
-    lambdaAssets.initializeMetadata({
-      foldername: metadata.foldername,
-      filename: metadata.filename,
-      minify: metadata.minify,
-      className: metadata.originalName,
-      methods: handlers.map((h) => h.name),
-    });
+    // Register the Lambda source file so `lambdaAssets.createAssets()` bundles it later
+    initLambdaAssetMetadata({ metadata, handlers, contextBundler });
 
     // Create SNS Topic
     const topic = new SnsTopic(module, `${metadata.name}-topic`, {
@@ -179,12 +174,12 @@ interface ResolverType {
 }
 ```
 
-| Property | Type | Required | Description |
-|---|---|---|---|
-| `type` | `string` | Yes | Unique identifier that matches the `type` set by the resource decorator. |
-| `beforeCreate` | `(scope: AppStack) => void` | No | Called once before any resource is processed. Receives the root stack. |
-| `create` | `(module: AppModule, resource: ClassResource) => void` | Yes | Called for each decorated resource whose `type` matches this resolver. |
-| `afterCreate` | `(scope: AppStack) => void` | No | Called once after all resources have been processed. Receives the root stack. |
+| Property       | Type                                                   | Required | Description                                                                   |
+| -------------- | ------------------------------------------------------ | -------- | ----------------------------------------------------------------------------- |
+| `type`         | `string`                                               | Yes      | Unique identifier that matches the `type` set by the resource decorator.      |
+| `beforeCreate` | `(scope: AppStack) => void`                            | No       | Called once before any resource is processed. Receives the root stack.        |
+| `create`       | `(module: AppModule, resource: ClassResource) => void` | Yes      | Called for each decorated resource whose `type` matches this resolver.        |
+| `afterCreate`  | `(scope: AppStack) => void`                            | No       | Called once after all resources have been processed. Receives the root stack. |
 
 ### Lifecycle Parameters
 
@@ -194,7 +189,7 @@ interface ResolverType {
 
 ## LambdaHandler
 
-`LambdaHandler` creates AWS Lambda functions with automatic IAM roles, environment variable management, and context-aware configuration. It extends `LambdaFunction` from CDKTN via `lafkenResource.make()`, so it supports global tracking and dependency resolution.
+`LambdaHandler` creates AWS Lambda functions with automatic IAM roles, environment variable management, and context-aware configuration. It extends `LambdaFunction` from CDKTN via `lafkenResource.make()`, so it supports global resource tracking.
 
 ```typescript
 import { LambdaHandler } from '@lafken/resolver';
@@ -228,15 +223,38 @@ This applies to `runtime`, `timeout`, `memory`, and `env`. Values set directly o
 
 ### LambdaHandlerProps
 
-| Property | Type | Required | Description |
-|---|---|---|---|
-| `name` | `string` | Yes | Method name used as the Lambda handler entry point. |
-| `filename` | `string` | Yes | Source file name (without extension) for bundling. |
-| `foldername` | `string` | Yes | Source directory path for bundling. |
-| `originalName` | `string` | Yes | Original class name, used for asset generation. |
-| `suffix` | `string` | No | Appended to the function name for uniqueness. |
-| `principal` | `string` | No | AWS service principal for invoke permission (e.g., `apigateway.amazonaws.com`). |
-| `lambda` | `LambdaProps` | No | Lambda-specific configuration (memory, timeout, runtime, services, env, etc.). |
+| Property        | Type          | Required | Description                                                                                                                                          |
+| --------------- | ------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`          | `string`      | Yes      | Method name used as the Lambda handler entry point.                                                                                                  |
+| `filename`      | `string`      | Yes      | Source file name (without extension) for bundling.                                                                                                   |
+| `foldername`    | `string`      | Yes      | Source directory path for bundling.                                                                                                                  |
+| `originalName`  | `string`      | Yes      | Original class name, used for asset generation.                                                                                                      |
+| `suffix`        | `string`      | No       | Appended to the function name for uniqueness.                                                                                                        |
+| `description`   | `string`      | No       | Lambda function description.                                                                                                                         |
+| `principal`     | `string`      | No       | AWS service principal for invoke permission (e.g., `apigateway.amazonaws.com`).                                                                      |
+| `sourceArn`     | `string`      | No       | Restricts the invoke permission to a specific source ARN (e.g., a specific S3 bucket or API Gateway resource). Only applies when `principal` is set. |
+| `sourceAccount` | `string`      | No       | Restricts the invoke permission to a specific source AWS account. Only applies when `principal` is set.                                              |
+| `lambda`        | `LambdaProps` | No       | Lambda-specific configuration — see [Lambda Configuration (`lambda` prop)](#lambda-configuration-lambda-prop) below.                                 |
+
+### Lambda Configuration (`lambda` prop)
+
+`LambdaProps` (from `@lafken/common`) covers more than `memory`/`timeout`/`runtime`/`services`/`env`/`enableTrace` shown above. `LambdaHandler` wires each of these into real CDKTN resources:
+
+| Property              | Type                                         | What `LambdaHandler` does with it                                                                                                                                                  |
+| --------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tags`                | `Record<string, string>`                     | Applied as resource tags on the function.                                                                                                                                          |
+| `vpcConfig`           | `VpcConfig`                                  | Deploys the function inside a VPC (`putVpcConfig`) so it can reach private resources (RDS, ElastiCache, internal services).                                                        |
+| `ephemeralStorage`    | `number`                                     | Sets the `/tmp` size in MB (512–10240).                                                                                                                                            |
+| `reservedConcurrency` | `number`                                     | Caps concurrent executions (`0` throttles the function entirely).                                                                                                                  |
+| `architecture`        | `'x86_64' \| 'arm64'`                        | Sets the instruction set architecture.                                                                                                                                             |
+| `alias`               | `AliasConfig`                                | Publishes a version and creates a `LambdaAlias` pointing to it; if `provisionedExecutions > 0`, also creates a `LambdaProvisionedConcurrencyConfig` on that alias.                 |
+| `loggingConfig`       | `LoggingConfig`                              | Configures CloudWatch logging (`putLoggingConfig`); if `retentionInDays` is set, creates and links a `CloudwatchLogGroup`.                                                         |
+| `layers`              | `string[]`                                   | Layer ARNs to attach. Layers declared at app, module, and handler level are all **merged together**, not overridden.                                                               |
+| `outputs`             | `ResourceOutputType<LambdaOutputAttributes>` | Exports function attributes (`arn`, `invokeArn`, `qualifiedArn`) as SSM parameters or Terraform outputs via `ResourceOutput`.                                                      |
+| `functionName`        | `string`                                     | Overrides the auto-generated function name.                                                                                                                                        |
+| `ref`                 | `string`                                     | Registers the function globally (`register('lambda', ref)`), retrievable elsewhere via `lafkenResource.getResource('lambda', ref)` or `Refs.resourceValue('lambda::<ref>', attr)`. |
+
+See `LambdaProps` in `@lafken/common`'s source for the full JSDoc on each field.
 
 ## Role
 
@@ -255,7 +273,11 @@ new Role(scope, 'service-role', {
 new Role(scope, 'restricted-role', {
   name: 'read-only-role',
   services: [
-    { type: 'dynamodb', permissions: ['Query', 'GetItem'], resources: ['arn:aws:dynamodb:*:*:table/orders'] },
+    {
+      type: 'dynamodb',
+      permissions: ['Query', 'GetItem'],
+      resources: ['arn:aws:dynamodb:*:*:table/orders'],
+    },
     { type: 's3', permissions: ['GetObject'], resources: ['arn:aws:s3:::my-bucket/*'] },
   ],
 });
@@ -265,25 +287,26 @@ new Role(scope, 'restricted-role', {
 
 Each service name maps to a default set of IAM actions:
 
-| Service | IAM Prefix | Default Actions |
-|---|---|---|
-| `dynamodb` | `dynamodb:` | Query, Scan, GetItem, BatchGetItem, PutItem, DeleteItem, UpdateItem, ConditionCheckItem |
-| `s3` | `s3:` | Full CRUD — GetObject, PutObject, DeleteObject, ListBucket, and more |
-| `lambda` | `lambda:` | InvokeFunction |
-| `cloudwatch` | `logs:` | CreateLogGroup, CreateLogStream, PutLogEvents, and more |
-| `sqs` | `sqs:` | SendMessage, ReceiveMessage, DeleteMessage, GetQueueUrl, GetQueueAttributes |
-| `state_machine` | `states:` | StartExecution, StopExecution, DescribeExecution, GetExecutionHistory |
-| `kms` | `kms:` | Encrypt, Decrypt, GenerateDataKey, DescribeKey, and more |
-| `ssm` | `ssm:` | GetParameter, GetParameters, PutParameter, DescribeParameters, and more |
-| `event` | `events:` | PutEvents, PutRule, DescribeRule, DescribeEventBus |
+| Service         | IAM Prefix  | Default Actions                                                                           |
+| --------------- | ----------- | ----------------------------------------------------------------------------------------- |
+| `dynamodb`      | `dynamodb:` | Query, Scan, GetItem, BatchGetItem, PutItem, DeleteItem, UpdateItem, ConditionCheckItem   |
+| `s3`            | `s3:`       | Full CRUD — GetObject, PutObject, DeleteObject, ListBucket, and more                      |
+| `lambda`        | `lambda:`   | InvokeFunction                                                                            |
+| `cloudwatch`    | `logs:`     | CreateLogGroup, CreateLogStream, PutLogEvents, and more                                   |
+| `sqs`           | `sqs:`      | SendMessage, ReceiveMessage, DeleteMessage, GetQueueUrl, GetQueueAttributes               |
+| `state_machine` | `states:`   | InvokeHTTPEndpoint, DescribeExecution, StartExecution, StopExecution, GetExecutionHistory |
+| `kms`           | `kms:`      | Encrypt, Decrypt, GenerateDataKey, DescribeKey, and more                                  |
+| `ssm`           | `ssm:`      | GetParameter, GetParameters, PutParameter, DescribeParameters, and more                   |
+| `event`         | `events:`   | DescribeEventRule, DescribeEventBus, DescribeRule, PutEvents, PutRule                     |
+| `kinesis`       | `kinesis:`  | PutRecord, PutRecords                                                                     |
 
 ### RoleProps
 
-| Property | Type | Required | Description |
-|---|---|---|---|
-| `name` | `string` | Yes | IAM role name. |
-| `services` | `ServicesValues` | Yes | Service permissions — either an array of service names or a callback for dynamic resolution. |
-| `principal` | `string` | No | AWS service principal for `AssumeRole`. Defaults to `lambda.amazonaws.com`. |
+| Property    | Type         | Required | Description                                                                         |
+| ----------- | ------------ | -------- | ----------------------------------------------------------------------------------- |
+| `name`      | `string`     | Yes      | IAM role name.                                                                      |
+| `services`  | `Services[]` | Yes      | Service permissions — an array of service names or fine-grained permission objects. |
+| `principal` | `string`     | No       | AWS service principal for `AssumeRole`. Defaults to `lambda.amazonaws.com`.         |
 
 ### Custom Service Permissions
 
@@ -293,7 +316,12 @@ For services not in the predefined list, use the `custom` type:
 new Role(scope, 'custom-role', {
   name: 'ses-sender-role',
   services: [
-    { type: 'custom', serviceName: 'ses', permissions: ['SendEmail', 'SendRawEmail'], resources: ['*'] },
+    {
+      type: 'custom',
+      serviceName: 'ses',
+      permissions: ['SendEmail', 'SendRawEmail'],
+      resources: ['*'],
+    },
   ],
 });
 ```
@@ -302,12 +330,12 @@ new Role(scope, 'custom-role', {
 
 `lafkenResource` is the global resource registry. It provides two core capabilities:
 
-1. **Mixin creation** — `lafkenResource.make(BaseClass)` enhances any CDKTN `Construct` with `isGlobal()` and `isDependent()` methods.
-2. **Global tracking** — Resources registered with `isGlobal()` can be retrieved from anywhere using `getResource()`.
+1. **Mixin creation** — `lafkenResource.make(BaseClass)` enhances any CDKTN `Construct` with a `register()` method.
+2. **Global tracking** — Resources registered with `register()` can be retrieved from anywhere using `getResource()`.
 
 ### make(BaseClass)
 
-Creates a subclass that adds resource tracking methods:
+Creates a subclass that adds resource tracking methods. `BaseClass` must extend CDKTN's `Construct` — this works for any Terraform resource construct, not just the ones Lafken already ships a resolver for:
 
 ```typescript
 import { lafkenResource } from '@lafken/resolver';
@@ -319,28 +347,19 @@ class TrackableTopic extends lafkenResource.make(SnsTopic) {}
 const topic = new TrackableTopic(scope, 'my-topic', { name: 'events' });
 
 // Register globally so other resolvers can reference it
-topic.isGlobal('notifications', 'events-topic');
+topic.register('notifications', 'events-topic');
 ```
 
-### isGlobal(module, id)
+### register(namespace, id)
 
-Registers a resource instance under a `module::id` key so other resources can look it up:
+Registers a resource instance under a `namespace::id` key so other resources can look it up:
 
 ```typescript
-topic.isGlobal('notifications', 'events-topic');
+topic.register('notifications', 'events-topic');
 // Retrievable as 'notifications::events-topic'
 ```
 
-### isDependent(callback)
-
-Defers configuration that depends on resources not yet created. The callback is invoked during the `afterCreate` phase via `callDependentCallbacks()`:
-
-```typescript
-lambda.isDependent(() => {
-  const topic = lafkenResource.getResource('notifications', 'events-topic');
-  lambda.addOverride('environment.variables.TOPIC_ARN', topic.arn);
-});
-```
+`namespace` accepts any of the built-in `RegisterNamespaces` values (`'api'`, `'bucket'`, `'dynamo'`, `'queue'`, `'lambda'`, ...) or an arbitrary string, so custom/unsupported resources can pick their own namespace.
 
 ### getResource(module, id)
 
@@ -351,86 +370,132 @@ const topic = lafkenResource.getResource<SnsTopic>('notifications', 'events-topi
 console.log(topic.arn);
 ```
 
-### callDependentCallbacks()
+Prefer `Refs.resourceValue()` (below) over calling `getResource()` directly for cross-resource values — it returns a deferred token that's safe to embed in config regardless of resource declaration order, whereas `getResource()` requires the target to already be registered at call time.
 
-Resolves all deferred dependencies. Called automatically by the framework after all resolvers have completed their `afterCreate` phase.
+### reset()
+
+Clears the registry:
+
+```typescript
+lafkenResource.reset();
+```
+
+`lafkenResource` is a module-level singleton, so this is mainly useful in tests — call it in `beforeEach()` to stop resources registered in one test case from leaking into the next.
+
+### Wrapping an arbitrary Terraform resource
+
+Because `make()` accepts any CDKTN construct, it's the escape hatch for using a Terraform resource Lafken has no dedicated decorator/resolver for. Wrap it, `register()` it under a namespace of your choice, then read it from anywhere — including a Lambda's `env` — with `Refs.resourceValue('namespace::id', attribute)` (see [Environment Variables](#environment-variables)):
+
+```typescript
+// resolver.ts — any resolver's create()/beforeCreate()
+import { lafkenResource } from '@lafken/resolver';
+import { CloudfrontDistribution } from '@cdktn/provider-aws/lib/cloudfront-distribution';
+
+class TrackableDistribution extends lafkenResource.make(CloudfrontDistribution) {}
+
+const distribution = new TrackableDistribution(module, 'cdn', {
+  /* ...distribution config... */
+});
+
+distribution.register('cdn', 'assets-distribution');
+```
+
+```typescript
+// elsewhere — a LambdaHandler's env, in the same or a different resolver
+import { Refs } from '@lafken/common';
+
+lambda: {
+  env: {
+    DISTRIBUTION_ID: Refs.resourceValue('cdn::assets-distribution', 'id'),
+    DISTRIBUTION_DOMAIN: Refs.resourceValue('cdn::assets-distribution', 'domainName'),
+  },
+}
+```
+
+`Refs.resourceValue` returns a `Lazy` CDKTN token that looks the resource up in the registry at synth time, so declaration order between the wrapped resource and the Lambda that references it doesn't matter — as long as both exist by the time `createApp()` synthesizes the stack.
 
 ## lambdaAssets
 
-`lambdaAssets` manages the build and bundling pipeline for Lambda functions using Rolldown. It handles code splitting, minification, and asset packaging.
+`lambdaAssets` manages the build and bundling pipeline for Lambda functions using Rolldown. It handles code splitting, minification, and asset packaging. Every built-in resolver (`api`, `queue`, `event`, `schedule`, `state-machine`, `standalone`, `pubsub`, ...) registers its Lambda source files through the `initLambdaAssetMetadata()` helper described below rather than calling `lambdaAssets` directly.
 
-### initializeMetadata(props)
+### initLambdaAssetMetadata(props)
 
-Registers metadata for a Lambda source file. Must be called in the resolver's `create` method before any `LambdaHandler` instances reference it:
+Exported from `@lafken/resolver`'s utils. Registers metadata for a Lambda source file, merging the resource's own bundler config with the app/module-level one. Call it in the resolver's `create` method, before any `LambdaHandler` instances reference the same `filename`/`foldername`:
 
 ```typescript
-lambdaAssets.initializeMetadata({
-  foldername: metadata.foldername,
-  filename: metadata.filename,
-  minify: metadata.minify,
-  className: metadata.originalName,
-  methods: handlers.map((h) => h.name),
+import { getContextValueByScope, initLambdaAssetMetadata } from '@lafken/resolver';
+
+const contextBundler = getContextValueByScope(module, 'bundler');
+
+initLambdaAssetMetadata({
+  metadata, // ResourceMetadata — provides filename, foldername, originalName, bundler
+  handlers, // LambdaMetadata[] — provides each handler's name
+  contextBundler,
+  streamingByMethod: { onOrderCreated: true }, // optional, per-method response streaming
+  afterBuild: (outputPath) => {
+    /* optional post-build hook */
+  },
 });
 ```
+
+| Property            | Type                           | Required | Description                                                                                                                                             |
+| ------------------- | ------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `metadata`          | `ResourceMetadata`             | Yes      | The decorated resource's metadata (`getResourceMetadata()`); provides `filename`, `foldername`, `originalName`, and its own `bundler` config.           |
+| `handlers`          | `LambdaMetadata[]`             | Yes      | The decorated handlers (`getResourceHandlerMetadata()`); each contributes its `name` as an exported method.                                             |
+| `contextBundler`    | `BundlerConfig`                | No       | App/module-level bundler config (typically `getContextValueByScope(module, 'bundler')`), used as a fallback when the resource sets no `bundler.minify`. |
+| `streamingByMethod` | `Record<string, boolean>`      | No       | Marks specific handler methods for response streaming (wrapped with `awslambda.streamifyResponse` at build time).                                       |
+| `afterBuild`        | `(outputPath: string) => void` | No       | Called after the asset is bundled, with the output directory path.                                                                                      |
+
+`lambdaAssets.initializeMetadata()`/`addLambda()` are the lower-level methods `initLambdaAssetMetadata()` and `LambdaHandler` call internally — resolvers should use `initLambdaAssetMetadata()` instead of calling them directly.
 
 ### createAssets()
 
-Builds all registered Lambda assets. Called automatically by the framework after all resolvers complete. Each asset is bundled with Rolldown as a CJS module targeting Node.js, with `@aws-sdk` and `aws-lambda` as externals.
+Builds all registered Lambda assets. Called automatically by the framework after all resolvers complete. Each asset is bundled with Rolldown as a CJS module targeting Node.js, with `@aws-sdk`, `aws-lambda`, and `node:*` as externals (plus any `externalPackages` set on the app/module/resource bundler config).
 
-| Property | Type | Description |
-|---|---|---|
-| `foldername` | `string` | Source directory containing the handler file. |
-| `filename` | `string` | Source file name (without extension). |
-| `minify` | `boolean` | Whether to minify the output. Defaults to `true`. |
-| `className` | `string` | Original class name for the build plugin. |
-| `methods` | `string[]` | Method names to export from the bundle. |
-| `afterBuild` | `(outputPath: string) => void` | Optional post-build hook. |
+## Environment Variables
 
-## Environment
-
-`Environment` manages Lambda environment variables, supporting static values, dynamic resource references, and SSM Parameter Store resolution.
+Lambda environment variables (`EnvironmentValue = Record<string, string>`) are passed straight through to the underlying `aws_lambda_function` resource — there is no dedicated `Environment` construct or SSM-string convention to parse. Static values are plain strings; dynamic values are produced by calling `Refs.resourceValue`/`Refs.ssmValue` (from `@lafken/common`) directly, since both already return a real, deferred CDKTN token by the time they land in the config:
 
 ```typescript
-import { Environment } from '@lafken/resolver';
+import { Refs } from '@lafken/common';
 
-// Static values
-const env = new Environment(scope, 'handler-env', {
-  TABLE_NAME: 'orders',
-  REGION: 'us-east-1',
-});
-
-// SSM-backed values
-const envWithSSM = new Environment(scope, 'handler-env', {
-  API_KEY: 'SSM::STRING::/config/api-key',
-  DB_PASSWORD: 'SSM::SECURE_STRING::/config/db-password',
-});
+lambda: {
+  env: {
+    TABLE_NAME: 'orders',
+    TABLE_ARN: Refs.resourceValue('database::orders-table', 'arn'),
+    API_KEY: Refs.ssmValue('/config/api-key'),
+    DB_PASSWORD: Refs.ssmValue('/config/db-password', true), // secure string
+  },
+}
 ```
 
-### SSM Parameter Store
+These functions are resolved lazily by CDKTN at synth time, regardless of the declaration order between the resources involved — see [`@lafken/common`'s Cross-Resource Refss](../common/README.md#cross-resource-references) for the full list of available reference functions (`Refs.resourceValue`, `Refs.ssmValue`, `Refs.accountId`, `Refs.callerArn`, `Refs.region`, `Refs.partition`, `Refs.dnsSuffix`, `fn`, `token`) and how `registerRefResolvers` wires this resolver package's implementation into them.
 
-Environment variables can resolve values from AWS SSM at deployment time using the syntax:
+## Context Utilities
 
-```
-SSM::{TYPE}::/path/to/parameter
-```
-
-| Type | Description |
-|---|---|
-| `SSM::STRING` | Resolves an SSM `String` parameter. |
-| `SSM::SECURE_STRING` | Resolves an SSM `SecureString` parameter (decrypted at deploy time). |
-
-### Dynamic Resource References
-
-Environment values can also be callback functions that reference other resources:
+`createApp()`/`createModule()` store their `globalConfig.lambda` under CDKTN construct context (`app`/`module` context names). These helpers read it back, which is how `LambdaHandler`'s [Configuration Resolution](#configuration-resolution) hierarchy (handler > module > app > default) is implemented — use them in a custom resolver to honor the same hierarchy for its own config.
 
 ```typescript
-const env = new Environment(scope, 'handler-env', (ctx) => ({
-  TABLE_ARN: ctx.getResourceValue('database::orders-table', 'arn'),
-  QUEUE_URL: ctx.getResourceValue('messaging::order-queue', 'url'),
-}));
+import {
+  getAppContext,
+  getModuleContext,
+  getContextValueByScope,
+} from '@lafken/resolver';
+
+// inside a resolver's create(module, resource)
+const appContext = getAppContext(module); // GlobalContext set on createApp()
+const moduleContext = getModuleContext(module); // GlobalContext set on createModule(), if any
+
+// Or read a single key, falling back from module- to app-level automatically:
+const contextBundler = getContextValueByScope(module, 'bundler');
 ```
 
-The callback receives a `GetResourceProps` object with `getResourceValue(moduleId, property)`. If any referenced resource is not yet available, resolution is deferred via `isDependent()`.
+| Function                                          | Description                                                                                                                          |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `getAppContext(scope)`                            | Returns the app-level `GlobalContext`.                                                                                               |
+| `getModuleContext(scope)`                         | Returns the module-level `GlobalContext`, if the module set one.                                                                     |
+| `getContextValue(key, appContext, moduleContext)` | Returns `moduleContext[key] ?? appContext[key]`.                                                                                     |
+| `getContextValueByScope(scope, key)`              | Combines the three calls above — resolves `appContext`/`moduleContext` from `scope` and returns the module-over-app value for `key`. |
 
 ## Testing Utilities
 
@@ -478,6 +543,6 @@ describe('SnsResolver', () => {
 1. **Create decorators** with `createResourceDecorator()` / `createLambdaDecorator()` from `@lafken/common`. Set a unique `type` string.
 2. **Implement `ResolverType`** — set `type` to match your decorator, implement `create()` to process resources, optionally use `beforeCreate()` / `afterCreate()` for shared or deferred setup.
 3. **Use `LambdaHandler`** to create Lambda functions with automatic IAM, context, and environment management.
-4. **Use `lambdaAssets`** to register and build Lambda source code.
-5. **Use `lafkenResource.make()`** to extend any CDKTN construct with global tracking and dependency resolution.
+4. **Use `initLambdaAssetMetadata()`** to register Lambda source files; `lambdaAssets.createAssets()` bundles them automatically after all resolvers complete.
+5. **Use `lafkenResource.make()`** to extend any CDKTN construct with global resource tracking.
 6. **Register your resolver** in `createApp({ resolvers: [new YourResolver()] })`.

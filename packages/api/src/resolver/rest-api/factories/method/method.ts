@@ -8,6 +8,7 @@ import {
   type StageMethodSettings,
 } from '../../../../main';
 import type { RestApi } from '../../../resolver.types';
+import { moveFromLegacyId } from '../../../utils/legacy-id.utils';
 import type { DocLocation, DocMethodProperties } from '../docs/docs.types';
 import type { ModelRef } from '../model/model.types';
 import type { OperationObject } from '../openapi/openapi.types';
@@ -49,6 +50,8 @@ export class MethodFactory {
   private methodResources: TerraformResource[] = [];
   private methodSettings: MethodSettingsEntry[] = [];
   private corsHelper = new CorsHelper();
+  private corsPaths = new Set<string>();
+  private routes = new Map<string, string>();
 
   constructor(private scope: RestApi) {}
 
@@ -88,8 +91,24 @@ export class MethodFactory {
 
     const model = this.resolveModel(paramHelper);
     const methodName = `${resourceMetadata.name}-${handler.name}-${handler.method.toLowerCase()}`;
+    const resourceKey = this.scope.resourceFactory.getConstructId(fullPath);
+    const routeId = `${resourceKey}-${handler.method.toLowerCase()}`;
+    const handlerName = `${resourceMetadata.name}.${handler.name}`;
+    const existingHandler = this.routes.get(routeId);
+    if (existingHandler) {
+      throw new Error(
+        `Route "${handler.method} /${fullPath === '/' ? '' : fullPath}" of "${handlerName}" is already defined by "${existingHandler}"`
+      );
+    }
+    this.routes.set(routeId, handlerName);
 
-    this.registerMethodSettings({ handler, resourceMetadata, fullPath, methodName });
+    this.registerMethodSettings({
+      handler,
+      resourceMetadata,
+      fullPath,
+      methodName,
+      routeId,
+    });
 
     const integrationProps: OpenApiIntegrationProps = {
       ...props,
@@ -118,6 +137,7 @@ export class MethodFactory {
         cors: props.cors,
         security,
         methodName,
+        routeId,
       });
       return;
     }
@@ -127,7 +147,7 @@ export class MethodFactory {
 
     const resourceId = this.scope.resourceFactory.getResource(fullPath);
 
-    const method = new ApiGatewayMethod(this.scope, `${methodName}-method`, {
+    const method = new ApiGatewayMethod(this.scope, `${routeId}-method`, {
       ...authorizationProps,
       resourceId,
       restApiId: this.scope.id,
@@ -140,27 +160,41 @@ export class MethodFactory {
           }
         : undefined,
     });
+    moveFromLegacyId(method, `${methodName}-method`);
 
-    if (props.cors) {
+    // One preflight per path: every method sharing it answers the same OPTIONS,
+    // and a second one would collide on the same resource. Keyed by path
+    // because resourceId is a fresh token on each read.
+    if (this.corsHelper.isEnabled(props.cors) && !this.corsPaths.has(fullPath)) {
+      this.corsPaths.add(fullPath);
       const corsResources = this.corsHelper.createOptionsMethod(
         this.scope,
-        methodName,
+        resourceKey,
         resourceId,
         props.cors
       );
+      for (const corsResource of corsResources) {
+        moveFromLegacyId(
+          corsResource,
+          corsResource.node.id.replace(resourceKey, methodName)
+        );
+      }
       this.methodResources.push(...corsResources);
     }
 
     const integration = await this.integrateMethod({
       ...integrationProps,
       apiGatewayMethod: method,
+      routeId,
     });
+    moveFromLegacyId(integration, `${resourceMetadata.name}-${handler.name}-integration`);
 
     this.methodResources.push(method, integration);
 
     const docParams = {
       ...props,
       methodName,
+      routeId,
       paramHelper,
       fullPath: `/${fullPath}`,
     };
@@ -179,6 +213,7 @@ export class MethodFactory {
     cors?: CreateMethodProps['cors'];
     security?: Array<Record<string, string[]>>;
     methodName: string;
+    routeId: string;
   }) {
     const {
       fullPath,
@@ -191,6 +226,7 @@ export class MethodFactory {
       cors,
       security,
       methodName,
+      routeId,
     } = ctx;
 
     const { integration, responses } = await this.integrateOpenApi(integrationProps);
@@ -215,7 +251,7 @@ export class MethodFactory {
 
     this.scope.openapiFactory.addOperation(fullPath, handler.method, operation);
 
-    if (cors) {
+    if (this.corsHelper.isEnabled(cors)) {
       this.scope.openapiFactory.addOperation(
         fullPath,
         'OPTIONS',
@@ -228,6 +264,7 @@ export class MethodFactory {
       resourceMetadata,
       paramHelper,
       methodName,
+      routeId,
       fullPath: `/${fullPath}`,
     };
     this.addMethodDocumentation(docParams);
@@ -241,7 +278,7 @@ export class MethodFactory {
 
     if (!integration.createOpenApi) {
       throw new Error(
-        `integration "${props.handler.integration}" is not supported in openapi definition mode`
+        `Integration "${props.handler.integration}" in handler "${props.handler.name}" cannot be used in OpenAPI definition mode. Use a supported integration or disable OpenAPI.`
       );
     }
 
@@ -356,6 +393,7 @@ export class MethodFactory {
 
   private normalizeMethodSettings(
     methodName: string,
+    routeId: string,
     fullPath: string,
     method: string,
     methodSettings: MethodSettingsConfig
@@ -365,13 +403,14 @@ export class MethodFactory {
     if (Array.isArray(methodSettings)) {
       return methodSettings.map(({ stageName, ...settings }: StageMethodSettings) => ({
         methodName,
+        routeId,
         methodPath,
         stageName,
         settings,
       }));
     }
 
-    return [{ methodName, methodPath, settings: methodSettings }];
+    return [{ methodName, routeId, methodPath, settings: methodSettings }];
   }
 
   /**
@@ -384,7 +423,7 @@ export class MethodFactory {
    * take precedence over the class ones.
    */
   private registerMethodSettings(props: RegisterMethodSettingsProps) {
-    const { handler, resourceMetadata, fullPath, methodName } = props;
+    const { handler, resourceMetadata, fullPath, methodName, routeId } = props;
     const classSettings = resourceMetadata.methodSettings;
     const settings = handler.methodSettings ?? classSettings;
 
@@ -393,12 +432,18 @@ export class MethodFactory {
     }
 
     this.methodSettings.push(
-      ...this.normalizeMethodSettings(methodName, fullPath, handler.method, settings)
+      ...this.normalizeMethodSettings(
+        methodName,
+        routeId,
+        fullPath,
+        handler.method,
+        settings
+      )
     );
   }
 
   private addMethodDocumentation(props: AddDocumentationProps) {
-    const { handler, resourceMetadata, fullPath, methodName } = props;
+    const { handler, resourceMetadata, fullPath, methodName, routeId } = props;
 
     if (
       !handler.description &&
@@ -425,11 +470,16 @@ export class MethodFactory {
       return;
     }
 
-    this.scope.docsFactory.createDoc({ id: methodName, location, properties });
+    this.scope.docsFactory.createDoc({
+      id: routeId,
+      legacyId: methodName,
+      location,
+      properties,
+    });
   }
 
   private addParamsDocumentation(props: AddDocumentationProps) {
-    const { paramHelper, methodName, handler, fullPath } = props;
+    const { paramHelper, methodName, routeId, handler, fullPath } = props;
 
     const { paramsBySource } = paramHelper;
 
@@ -450,7 +500,8 @@ export class MethodFactory {
       }
 
       this.scope.docsFactory.createDoc({
-        id: `${param.name}-${methodName}-${handler.method}`,
+        id: `${param.name}-${routeId}`,
+        legacyId: `${param.name}-${methodName}-${handler.method}`,
         location,
         properties,
       });

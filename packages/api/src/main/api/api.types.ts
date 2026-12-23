@@ -6,7 +6,7 @@ import type {
   LambdaProps,
   ResourceMetadata,
   ResourceProps,
-  ServicesValues,
+  Services,
 } from '@lafken/common';
 import type { ResponseFieldMetadata } from '../response';
 
@@ -54,9 +54,7 @@ export type MethodLoggingLevel = 'off' | 'error' | 'info';
  *   authorization response header.
  */
 export type UnauthorizedCacheControlHeaderStrategy =
-  | 'fail_with_403'
-  | 'succeed_with_response_header'
-  | 'succeed_without_response_header';
+  'fail_with_403' | 'succeed_with_response_header' | 'succeed_without_response_header';
 
 export interface MethodSettings {
   /**
@@ -292,7 +290,7 @@ export interface ApiIntegrationBaseProps extends ApiLambdaBaseProps {
    * Extends the base IAM permissions granted to the method's Lambda function,
    * allowing it to interact with extra AWS services (e.g., SQS, DynamoDB).
    */
-  additionalServices?: ServicesValues;
+  additionalServices?: Services[];
 }
 
 export interface ApiLambdaIntegrationProps extends ApiLambdaBaseProps {
@@ -394,8 +392,7 @@ export interface BucketUploadDeleteIntegrationServiceProps
 }
 
 export type BucketIntegrationServiceProps =
-  | BucketDownloadIntegrationServiceProps
-  | BucketUploadDeleteIntegrationServiceProps;
+  BucketDownloadIntegrationServiceProps | BucketUploadDeleteIntegrationServiceProps;
 
 /**
  * Supported actions for Step Functions state machine direct integrations.
@@ -481,8 +478,7 @@ export interface DynamoDbPutDeleteIntegrationServiceProps
 }
 
 export type DynamoDbIntegrationServiceProps =
-  | DynamoDbQueryIntegrationServiceProps
-  | DynamoDbPutDeleteIntegrationServiceProps;
+  DynamoDbQueryIntegrationServiceProps | DynamoDbPutDeleteIntegrationServiceProps;
 
 /**
  * Supported actions for SQS queue direct integrations.
@@ -717,7 +713,7 @@ export interface ApiLambdaMetadata extends LambdaMetadata {
   /** Tags for OpenAPI grouping. */
   tags?: string[];
   /** Additional AWS service permissions granted to the Lambda. */
-  additionalServices?: ServicesValues;
+  additionalServices?: Services[];
   /** Method-level cache, logging, metrics, and throttling settings. */
   methodSettings?: MethodSettingsConfig;
 }

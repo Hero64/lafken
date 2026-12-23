@@ -87,22 +87,22 @@ new AuthResolver({
 
 #### User Pool Options
 
-| Option                 | Type                     | Description                                                  |
-| ---------------------- | ------------------------ | ------------------------------------------------------------ |
-| `attributes`           | `ClassResource`          | Class decorated with `@Attributes` defining user schema      |
-| `selfSignUpEnabled`    | `boolean`                | Allow users to sign up without admin intervention             |
-| `signInAliases`        | `SignInAliases[]`        | Identifiers for sign-in: `'email'`, `'phone'`, `'preferred_username'` |
-| `usernameAttributes`   | `string[]`               | Attributes that can be used as the username                  |
-| `autoVerifyAttributes` | `string[]`               | Attributes to auto-verify during sign-up (`'email'`, `'phone'`) |
-| `signInCaseSensitive`  | `boolean`                | Whether sign-in identifiers are case-sensitive               |
-| `cognitoPlan`          | `CognitoPlan`            | Pricing plan: `'lite'`, `'essentials'`, `'plus'`             |
-| `passwordPolicy`       | `PasswordPolicy`         | Password strength requirements                               |
-| `accountRecovery`      | `AccountRecovery[]`      | Recovery methods: `'verified_email'`, `'verified_phone_number'`, `'admin_only'` |
-| `email`                | `EmailConfig`            | Email sending configuration (Cognito or SES)                 |
-| `mfa`                  | `Mfa`                    | Multi-factor authentication settings                         |
-| `invitationMessage`    | `InvitationMessage`      | Custom message for admin-created users                       |
-| `userVerification`     | `UserVerification`       | Verification message and method configuration                |
-| `identityProviders`    | `IdentityProvider[]`     | External identity providers (Google, Facebook, etc.)         |
+| Option                 | Type                 | Description                                                                     |
+| ---------------------- | -------------------- | ------------------------------------------------------------------------------- |
+| `attributes`           | `ClassResource`      | Class decorated with `@Attributes` defining user schema                         |
+| `selfSignUpEnabled`    | `boolean`            | Allow users to sign up without admin intervention                               |
+| `signInAliases`        | `SignInAliases[]`    | Identifiers for sign-in: `'email'`, `'phone'`, `'preferred_username'`           |
+| `usernameAttributes`   | `string[]`           | Attributes that can be used as the username                                     |
+| `autoVerifyAttributes` | `string[]`           | Attributes to auto-verify during sign-up (`'email'`, `'phone'`)                 |
+| `signInCaseSensitive`  | `boolean`            | Whether sign-in identifiers are case-sensitive                                  |
+| `cognitoPlan`          | `CognitoPlan`        | Pricing plan: `'lite'`, `'essentials'`, `'plus'`                                |
+| `passwordPolicy`       | `PasswordPolicy`     | Password strength requirements                                                  |
+| `accountRecovery`      | `AccountRecovery[]`  | Recovery methods: `'verified_email'`, `'verified_phone_number'`, `'admin_only'` |
+| `email`                | `EmailConfig`        | Email sending configuration (Cognito or SES)                                    |
+| `mfa`                  | `Mfa`                | Multi-factor authentication settings                                            |
+| `invitationMessage`    | `InvitationMessage`  | Custom message for admin-created users                                          |
+| `userVerification`     | `UserVerification`   | Verification message and method configuration                                   |
+| `identityProviders`    | `IdentityProvider[]` | External identity providers (Google, Facebook, etc.)                            |
 
 ### Password Policy
 
@@ -121,14 +121,14 @@ userPool: {
 }
 ```
 
-| Option             | Type      | Description                                    |
-| ------------------ | --------- | ---------------------------------------------- |
-| `minLength`        | `number`  | Minimum password length                        |
-| `requireUppercase` | `boolean` | Require at least one uppercase letter          |
-| `requireLowercase` | `boolean` | Require at least one lowercase letter          |
-| `requireDigits`    | `boolean` | Require at least one digit                     |
-| `requireSymbols`   | `boolean` | Require at least one special character         |
-| `validityDays`     | `number`  | Number of days before password expires         |
+| Option             | Type      | Description                            |
+| ------------------ | --------- | -------------------------------------- |
+| `minLength`        | `number`  | Minimum password length                |
+| `requireUppercase` | `boolean` | Require at least one uppercase letter  |
+| `requireLowercase` | `boolean` | Require at least one lowercase letter  |
+| `requireDigits`    | `boolean` | Require at least one digit             |
+| `requireSymbols`   | `boolean` | Require at least one special character |
+| `validityDays`     | `number`  | Number of days before password expires |
 
 ### User Attributes
 
@@ -171,11 +171,11 @@ Predefined Cognito attributes following the OpenID Connect specification. Suppor
 
 Application-specific fields with type-aware constraints:
 
-| Type      | Options                | Description                           |
-| --------- | ---------------------- | ------------------------------------- |
-| `string`  | `minLen`, `maxLen`     | String length constraints             |
-| `number`  | `min`, `max`           | Numeric range constraints             |
-| `boolean` | `mutable`              | Mutability only                       |
+| Type      | Options            | Description               |
+| --------- | ------------------ | ------------------------- |
+| `string`  | `minLen`, `maxLen` | String length constraints |
+| `number`  | `min`, `max`       | Numeric range constraints |
+| `boolean` | `mutable`          | Mutability only           |
 
 All custom attributes default to `mutable: true`.
 
@@ -197,12 +197,12 @@ userPool: {
 }
 ```
 
-| Option   | Type                            | Description                                         |
-| -------- | ------------------------------- | --------------------------------------------------- |
-| `status` | `'off' \| 'optional' \| 'required'` | MFA enforcement level                          |
-| `email`  | `{ subject, body }`            | Email-based MFA message template                    |
-| `sms`    | `string`                       | SMS-based MFA message template                      |
-| `opt`    | `boolean`                      | Enable TOTP (authenticator app) as an MFA option    |
+| Option   | Type                                | Description                                      |
+| -------- | ----------------------------------- | ------------------------------------------------ |
+| `status` | `'off' \| 'optional' \| 'required'` | MFA enforcement level                            |
+| `email`  | `{ subject, body }`                 | Email-based MFA message template                 |
+| `sms`    | `string`                            | SMS-based MFA message template                   |
+| `opt`    | `boolean`                           | Enable TOTP (authenticator app) as an MFA option |
 
 ### Email Configuration
 
@@ -371,14 +371,14 @@ new AuthResolver({
 
 #### Auth Flows
 
-| Flow                            | Description                                  |
-| ------------------------------- | -------------------------------------------- |
-| `allow_user_password_auth`      | Username and password authentication         |
-| `allow_user_srp_auth`           | Secure Remote Password authentication        |
-| `allow_admin_user_password_auth`| Admin-initiated password authentication      |
-| `allow_custom_auth`             | Custom authentication flow                   |
-| `allow_refresh_token_auth`      | Token refresh flow                           |
-| `allow_user_auth`               | General user authentication                  |
+| Flow                             | Description                             |
+| -------------------------------- | --------------------------------------- |
+| `allow_user_password_auth`       | Username and password authentication    |
+| `allow_user_srp_auth`            | Secure Remote Password authentication   |
+| `allow_admin_user_password_auth` | Admin-initiated password authentication |
+| `allow_custom_auth`              | Custom authentication flow              |
+| `allow_refresh_token_auth`       | Token refresh flow                      |
+| `allow_user_auth`                | General user authentication             |
 
 #### OAuth Configuration
 
@@ -394,13 +394,13 @@ userClient: {
 }
 ```
 
-| Option               | Type           | Description                              |
-| -------------------- | -------------- | ---------------------------------------- |
-| `flows`              | `OAuthFlow[]`  | `'code'`, `'implicit'`, `'client_credentials'` |
-| `scopes`             | `string[]`     | OAuth scopes (e.g. `'openid'`, `'email'`, `'profile'`) |
-| `callbackUrls`       | `string[]`     | Allowed redirect URLs after sign-in      |
-| `logoutUrls`         | `string[]`     | Allowed redirect URLs after sign-out     |
-| `defaultRedirectUri` | `string`       | Default redirect URL                     |
+| Option               | Type          | Description                                            |
+| -------------------- | ------------- | ------------------------------------------------------ |
+| `flows`              | `OAuthFlow[]` | `'code'`, `'implicit'`, `'client_credentials'`         |
+| `scopes`             | `string[]`    | OAuth scopes (e.g. `'openid'`, `'email'`, `'profile'`) |
+| `callbackUrls`       | `string[]`    | Allowed redirect URLs after sign-in                    |
+| `logoutUrls`         | `string[]`    | Allowed redirect URLs after sign-out                   |
+| `defaultRedirectUri` | `string`      | Default redirect URL                                   |
 
 #### Token Validity
 
@@ -456,21 +456,21 @@ new AuthResolver({
 
 #### Available Trigger Types
 
-| Trigger                        | Description                                         |
-| ------------------------------ | --------------------------------------------------- |
-| `preSignUp`                    | Validate or modify sign-up data before registration |
-| `preAuthentication`            | Run logic before authentication completes           |
-| `preTokenGeneration`           | Customize token claims before token issuance        |
-| `preTokenGenerationConfig`     | Configure token generation settings                 |
-| `postAuthentication`           | Run logic after successful authentication           |
-| `postConfirmation`             | Run logic after user account confirmation           |
-| `userMigration`                | Migrate users from an external system on sign-in    |
-| `createAuthChallenge`          | Create a custom authentication challenge            |
-| `defineAuthChallenge`          | Define the flow of custom authentication challenges |
-| `verifyAuthChallengeResponse`  | Verify the response to a custom challenge           |
-| `customMessage`                | Customize verification and MFA messages             |
-| `customEmailSender`            | Custom email delivery logic                         |
-| `customSmsSender`              | Custom SMS delivery logic                           |
+| Trigger                       | Description                                         |
+| ----------------------------- | --------------------------------------------------- |
+| `preSignUp`                   | Validate or modify sign-up data before registration |
+| `preAuthentication`           | Run logic before authentication completes           |
+| `preTokenGeneration`          | Customize token claims before token issuance        |
+| `preTokenGenerationConfig`    | Configure token generation settings                 |
+| `postAuthentication`          | Run logic after successful authentication           |
+| `postConfirmation`            | Run logic after user account confirmation           |
+| `userMigration`               | Migrate users from an external system on sign-in    |
+| `createAuthChallenge`         | Create a custom authentication challenge            |
+| `defineAuthChallenge`         | Define the flow of custom authentication challenges |
+| `verifyAuthChallengeResponse` | Verify the response to a custom challenge           |
+| `customMessage`               | Customize verification and MFA messages             |
+| `customEmailSender`           | Custom email delivery logic                         |
+| `customSmsSender`             | Custom SMS delivery logic                           |
 
 Each trigger method can accept a `lambda` option for custom Lambda settings:
 

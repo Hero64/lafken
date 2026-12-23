@@ -119,10 +119,7 @@ export interface ParamRecordProps extends Omit<FieldProps, 'type' | 'name'> {
  * Each variant defines how the parameter value is extracted from the SQS event.
  */
 export type ParamProps =
-  | ParamAttributeProps
-  | ParamBodyUnparsedProps
-  | ParamBodyParsedProps
-  | ParamRecordProps;
+  ParamAttributeProps | ParamBodyUnparsedProps | ParamBodyParsedProps | ParamRecordProps;
 
 /**
  * Extracted union of valid `source` values from {@link ParamProps}.

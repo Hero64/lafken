@@ -31,7 +31,8 @@ export class LambdaIntegration implements Integration {
     const { operationResponses, integrationResponses } =
       restApi.responseFactory.buildResponseFragments(
         responseHelper.handlerResponse,
-        baseName
+        baseName,
+        this.props.cors
       );
 
     const integration: XAmazonIntegration = {
@@ -58,7 +59,7 @@ export class LambdaIntegration implements Integration {
 
     const integration = new ApiGatewayIntegration(
       restApi,
-      `${resourceMetadata.name}-${handler.name}-integration`,
+      `${this.props.routeId}-integration`,
       {
         httpMethod: apiGatewayMethod.httpMethod,
         resourceId: apiGatewayMethod.resourceId,
@@ -81,7 +82,8 @@ export class LambdaIntegration implements Integration {
         apiGatewayMethod,
         integration,
         responseHelper.handlerResponse,
-        `${resourceMetadata.name}-${handler.name}`
+        `${resourceMetadata.name}-${handler.name}`,
+        this.props.cors
       );
     }
 

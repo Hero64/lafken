@@ -4,7 +4,7 @@ import { ApiGatewayMethodResponse } from '@cdktn/provider-aws/lib/api-gateway-me
 import { IamRole } from '@cdktn/provider-aws/lib/iam-role';
 import { IamRolePolicy } from '@cdktn/provider-aws/lib/iam-role-policy';
 import { SqsQueue } from '@cdktn/provider-aws/lib/sqs-queue';
-import { enableBuildEnvVariable } from '@lafken/common';
+import { enableBuildEnvVariable, Refs } from '@lafken/common';
 import { lafkenResource } from '@lafken/resolver';
 import { Testing } from 'cdktn';
 import { describe, expect, it } from 'vitest';
@@ -16,11 +16,9 @@ import {
   Delete,
   Event,
   Get,
-  IntegrationOptions,
   PathParam,
   Post,
   QueryParam,
-  type QueueIntegrationOption,
   type QueueSendMessageIntegrationResponse,
   ResField,
 } from '../../../../../../../main';
@@ -81,11 +79,9 @@ describe('Queue send message integration', () => {
       integration: 'queue',
       action: 'SendMessage',
     })
-    sendMessageWithResource(
-      @IntegrationOptions() { getResourceValue }: QueueIntegrationOption
-    ): QueueSendMessageIntegrationResponse {
+    sendMessageWithResource(): QueueSendMessageIntegrationResponse {
       return {
-        queueName: getResourceValue('testing::test', 'id'),
+        queueName: Refs.resourceValue('testing::test', 'id'),
       };
     }
 
@@ -131,13 +127,11 @@ describe('Queue send message integration', () => {
       integration: 'queue',
       action: 'SendMessage',
     })
-    sendMessageWithResourceBody(
-      @IntegrationOptions() { getResourceValue }: QueueIntegrationOption
-    ): QueueSendMessageIntegrationResponse {
+    sendMessageWithResourceBody(): QueueSendMessageIntegrationResponse {
       return {
         queueName: 'test',
         body: {
-          queue: getResourceValue('testing::test', 'name'),
+          queue: Refs.resourceValue('testing::test', 'name'),
         },
       };
     }
@@ -374,7 +368,7 @@ describe('Queue send message integration', () => {
       expect(synthesized).toHaveResourceWithProperties(ApiGatewayIntegrationResponse, {
         status_code: '200',
         response_templates: {
-          'application/json': `{ #set($comma = "") $comma"messageId": "$input.path('$.messageId')" #set($comma = ",")$comma"sequenceNumber": "$input.path('$.sequenceNumber')" #set($comma = ",") }`,
+          'application/json': `{ #set($comma = "") $comma"messageId": "$util.escapeJavaScript($input.path('$.messageId')).replaceAll("\\\\'", "'")" #set($comma = ",")$comma"sequenceNumber": "$util.escapeJavaScript($input.path('$.sequenceNumber')).replaceAll("\\\\'", "'")" #set($comma = ",") }`,
         },
       });
     });
@@ -389,7 +383,7 @@ describe('Queue send message integration', () => {
       expect(synthesized).toHaveResourceWithProperties(ApiGatewayIntegrationResponse, {
         status_code: '200',
         response_templates: {
-          'application/json': `{ #set($comma = "") $comma"messageId": "$input.path('$.SendMessageResponse.SendMessageResult.MessageId')" #set($comma = ",")$comma"requestId": "$input.path('$.requestId')" #set($comma = ",") }`,
+          'application/json': `{ #set($comma = "") $comma"messageId": "$util.escapeJavaScript($input.path('$.SendMessageResponse.SendMessageResult.MessageId')).replaceAll("\\\\'", "'")" #set($comma = ",")$comma"requestId": "$util.escapeJavaScript($input.path('$.requestId')).replaceAll("\\\\'", "'")" #set($comma = ",") }`,
         },
       });
     });

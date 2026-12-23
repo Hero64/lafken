@@ -2,13 +2,7 @@
  * Supported JSON Schema primitive types for request validation.
  */
 export type SchemaType =
-  | 'string'
-  | 'number'
-  | 'integer'
-  | 'boolean'
-  | 'array'
-  | 'object'
-  | 'null';
+  'string' | 'number' | 'integer' | 'boolean' | 'array' | 'object' | 'null';
 
 /**
  * JSON Schema definition used for request parameter validation.

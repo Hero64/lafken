@@ -38,7 +38,7 @@ Commits follow Conventional Commits (`feat(api): ...`), enforced by commitlint/h
    - `beforeCreate(scope)` — shared resources
    - `create(module, resource)` — process each decorated resource
    - `afterCreate(scope)` — wire integrations
-   Resolvers inspect decorated classes via `getResourceMetadata()` / `getResourceHandlerMetadata()`.
+     Resolvers inspect decorated classes via `getResourceMetadata()` / `getResourceHandlerMetadata()`.
 3. **Modules** (`packages/main/src/module/`) group resources with shared config; **Apps** (`createApp`) orchestrate modules + resolvers. A decorator's `type` must match a registered resolver or the resource is silently unhandled.
 
 ### Packages
@@ -53,13 +53,13 @@ Service packages expose two entry points: `@lafken/{pkg}/main` (decorators, used
 
 ### Cross-resource references
 
-Resources register globally with `isGlobal(module, id)` and are referenced elsewhere via `getResourceValue('scope::resourceId', 'arn')` (implemented in `packages/resolver/src/resources/resource/resource.ts` via `lafkenResource.make()`). Lambda env vars support static values, `getResourceValue()` callbacks, and SSM (`getSSMValue()` / `'SSM::STRING::/path'`). References are validated by `resolveCallbackResource()` before deployment.
+Resources register globally with `isGlobal(module, id)` and are referenced elsewhere via `Refs.resourceValue('scope::resourceId', 'arn')` — a member of the `Refs` namespace exported by `@lafken/common` that returns a real, deferred CDKTN token directly (no callback, no injected `props` object), implemented in `packages/resolver/src/utils/resolve-resource.utils.ts` on top of `lafkenResource.make()` (`packages/resolver/src/resources/resource/resource.ts`). `Refs` also covers `ssmValue()` (SSM Parameter Store), `accountId()`, `callerArn()`, `region()`, `partition()`, `dnsSuffix()`, `fn` and `token` — all backed by `registerRefResolvers()`, a module-level injection `@lafken/resolver` performs into `@lafken/common` so app code can import `Refs` and call its members directly, anywhere a resource or lambda config value is expected, with no dedicated `value | callback` type per property.
 
 Complex resolvers use factory chains, e.g. API: RestApi → ResourceFactory → MethodFactory → IntegrationFactory (`packages/api/src/resolver/rest-api/`).
 
 ## Testing
 
-- **Critical**: decorators only work in build mode. Call `enableBuildEnvVariable()` from `@lafken/common` *before* declaring decorated classes in a test, or metadata reflection silently fails.
+- **Critical**: decorators only work in build mode. Call `enableBuildEnvVariable()` from `@lafken/common` _before_ declaring decorated classes in a test, or metadata reflection silently fails.
 - Use `setupTestingStack()` from `@lafken/resolver` for CDKTN test stubs and `matchTemplate()` from cdktn testing to assert on generated Terraform.
 - Tests are `src/**/*.spec.ts`, run by vitest with an SWC plugin providing decorator metadata (see any package's `vitest.config.ts`).
 

@@ -1,6 +1,5 @@
 import type {
   ClassResource,
-  GetExternalValues,
   ResourceOutputType,
   UserPoolNames,
   UserPoolReferenceNames,
@@ -11,34 +10,9 @@ export type CognitoPlan = 'lite' | 'essentials' | 'plus';
 export type UserVerificationType = 'code' | 'link';
 export type AccountRecovery = 'verified_email' | 'verified_phone_number' | 'admin_only';
 
-export type AuthFlow =
-  | 'admin_user_password'
-  | 'custom'
-  | 'user'
-  | 'user_password'
-  | 'user_srp';
-export type OAuthFlow =
-  | 'authorization_code_grant'
-  | 'client_credentials'
-  | 'implicit_code_grant';
-export type OAuthScopes =
-  | 'cognito_admin'
-  | 'email'
-  | 'open_id'
-  | 'phone'
-  | 'profile'
-  | {
-      name: string;
-      description: string;
-    };
-
 export type AmazonProviderAttributes = 'email' | 'name' | 'postal_code' | 'user_id';
 export type AppleProviderAttributes =
-  | 'email'
-  | 'email_verified'
-  | 'first_name'
-  | 'last_name'
-  | 'name';
+  'email' | 'email_verified' | 'first_name' | 'last_name' | 'name';
 
 export type FacebookProviderAttributes =
   | 'id'
@@ -361,14 +335,13 @@ export interface ExternalUserPoolProps extends UserPoolCommon {
    */
   isExternal: true;
   /**
-   * The ID of the existing Cognito User Pool to reference.
+   * The ID of the existing Cognito User Pool to Refs.
    *
    * This value is used to look up and integrate with a User Pool
    * that was created outside of the framework.
    */
-  userPoolId: string | ((props: GetExternalValues) => string);
+  userPoolId: string;
 }
 
 export type UserPoolProps<T extends ClassResource> =
-  | InternalUserPoolProps<T>
-  | ExternalUserPoolProps;
+  InternalUserPoolProps<T> | ExternalUserPoolProps;

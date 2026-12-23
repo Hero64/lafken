@@ -11,17 +11,20 @@ This project adheres to the [Contributor Covenant Code of Conduct](https://www.c
 ### Setting Up Your Development Environment
 
 1. **Fork the repository**
+
    ```bash
    git clone https://github.com/your-username/lafken.git
    cd lafken
    ```
 
 2. **Install dependencies**
+
    ```bash
    pnpm install
    ```
 
 3. **Verify everything works**
+
    ```bash
    pnpm build
    pnpm test
@@ -50,6 +53,7 @@ This project adheres to the [Contributor Covenant Code of Conduct](https://www.c
 4. Complete all required fields
 
 **Important Information to Include:**
+
 - Lafken version
 - Operating System
 - Node.js version
@@ -86,6 +90,7 @@ Documentation is as important as code. You can:
 4. Translate documentation
 
 To report documentation issues:
+
 - Use the "📚 Documentation" template
 - Include the exact location of the problem
 - Suggest a solution if possible
@@ -95,6 +100,7 @@ To report documentation issues:
 ### Before You Start
 
 1. **Create a branch** from `main`
+
    ```bash
    git checkout -b fix/descriptive-name
    # or
@@ -104,17 +110,20 @@ To report documentation issues:
 2. **Make your changes** focusing on a specific aspect
 
 3. **Write or update tests**
+
    ```bash
    pnpm test
    ```
 
 4. **Format your code**
+
    ```bash
    pnpm format
    pnpm lint
    ```
 
 5. **Verify types**
+
    ```bash
    pnpm check-types
    ```
@@ -124,11 +133,13 @@ To report documentation issues:
 We follow **Conventional Commits** specification for all commits. This ensures clear history and enables automatic changelog generation.
 
 **Format:**
+
 ```
 <type>(<optional-scope>): <subject>
 ```
 
 **Type:** Must be one of:
+
 - `feat` - A new feature
 - `fix` - A bug fix
 - `docs` - Documentation changes
@@ -143,6 +154,7 @@ We follow **Conventional Commits** specification for all commits. This ensures c
 **Scope:** Optional, should indicate the affected package (e.g., `api`, `resolver`, `queue`)
 
 **Subject:**
+
 - Use lowercase (except proper nouns)
 - No period at the end
 - Imperative mood ("add" not "added" or "adds")
@@ -150,6 +162,7 @@ We follow **Conventional Commits** specification for all commits. This ensures c
 - Clear and concise
 
 **Examples:**
+
 ```bash
 feat(api): add support for CORS headers
 fix(resolver): handle null values in Lambda environment
@@ -163,12 +176,14 @@ The commit message format is validated automatically via `commitlint` when you c
 ### Submitting a Pull Request
 
 1. **Ensure it's up to date**
+
    ```bash
    git fetch origin
    git rebase origin/main
    ```
 
 2. **Push to your fork**
+
    ```bash
    git push origin fix/descriptive-name
    ```
@@ -292,6 +307,7 @@ chore: update dependencies
 ```
 
 Supported conventional formats:
+
 - `feat`: New feature
 - `fix`: Bug fix
 - `docs`: Documentation changes
@@ -360,10 +376,10 @@ are left out. Merge the changelog to `main` before releasing.
 
 **Actions → 🚀 Release → Run workflow**, on `main`:
 
-| Input | Value |
-|---|---|
+| Input     | Value                                               |
+| --------- | --------------------------------------------------- |
 | `version` | the exact version, e.g. `0.16.0` or `0.16.0-beta.0` |
-| `dry_run` | `true` first, then `false` for the real run |
+| `dry_run` | `true` first, then `false` for the real run         |
 
 A version with a pre-release suffix (`-beta.0`) publishes under the `next`
 dist-tag; everything else publishes under `latest`. The workflow refuses a

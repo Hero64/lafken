@@ -10,11 +10,11 @@ export class MockIntegration implements Integration {
   constructor(private props: IntegrationProps) {}
 
   async create() {
-    const { restApi, apiGatewayMethod } = this.props;
+    const { restApi, apiGatewayMethod, routeId } = this.props;
 
     const { name, statusCode, responseHandlers } = await this.resolveResponse();
 
-    const integration = new LafkenIntegration(restApi, `${name}-integration`, {
+    const integration = new LafkenIntegration(restApi, `${routeId}-integration`, {
       httpMethod: apiGatewayMethod.httpMethod,
       resourceId: apiGatewayMethod.resourceId,
       restApiId: restApi.id,
@@ -30,7 +30,8 @@ export class MockIntegration implements Integration {
       apiGatewayMethod,
       integration,
       responseHandlers,
-      name
+      name,
+      this.props.cors
     );
 
     return integration;
@@ -42,7 +43,11 @@ export class MockIntegration implements Integration {
     const { name, statusCode, responseHandlers } = await this.resolveResponse();
 
     const { operationResponses, integrationResponses } =
-      restApi.responseFactory.buildResponseFragments(responseHandlers, name);
+      restApi.responseFactory.buildResponseFragments(
+        responseHandlers,
+        name,
+        this.props.cors
+      );
 
     const integration = toXAmazonIntegration(
       {
@@ -65,25 +70,20 @@ export class MockIntegration implements Integration {
       proxyHelper,
       paramHelper,
       templateHelper,
-      restApi,
       resourceMetadata,
-      integrationHelper,
       responseHelper,
     } = this.props;
 
     const name = `${resourceMetadata.name}-${handler.name}`;
-    const { options } = integrationHelper.generateIntegrationOptions(restApi);
 
     const resource: InitializedClass<Record<string, any>> = new classResource();
-    const integrationResponse = await resource[handler.name](
-      proxyHelper.createEvent(),
-      options
-    );
+    const integrationResponse = await resource[handler.name](proxyHelper.createEvent());
 
     const responseTemplate = templateHelper.generateTemplateByObject({
       value: integrationResponse,
       resolveValue: (value) =>
         proxyHelper.resolveProxyValue(value, paramHelper.pathParams),
+      templateOptions: { valueParser: templateHelper.escapeStringParser },
     });
 
     const [successResponse] = responseHelper.handlerResponse;

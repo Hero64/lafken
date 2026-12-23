@@ -1,5 +1,3 @@
-import type { GetResourceProps } from './resource.types';
-
 export type ServicesName =
   | 'dynamodb'
   | 's3'
@@ -101,11 +99,7 @@ export type SSMPermissions =
   | 'PutParameter';
 
 export type EventPermissions =
-  | 'DescribeEventRule'
-  | 'DescribeEventBus'
-  | 'DescribeRule'
-  | 'PutEvents'
-  | 'PutRule';
+  'DescribeEventRule' | 'DescribeEventBus' | 'DescribeRule' | 'PutEvents' | 'PutRule';
 
 export type KinesisPermissions =
   | 'PutRecord'
@@ -128,7 +122,3 @@ export type Services =
   | PermissionService<'event', EventPermissions>
   | PermissionService<'kinesis', KinesisPermissions>
   | (PermissionService<'custom', string> & { serviceName: string });
-
-export type ServiceFunction = (props: GetResourceProps) => Services[];
-
-export type ServicesValues = Services[] | ServiceFunction;

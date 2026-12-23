@@ -1,6 +1,6 @@
 {
   "name": "@lafken/common",
-  "version": "0.15.0",
+  "version": "0.16.7",
   "private": false,
   "description": "Lafken utilities - TypeScript decorator factories and metadata reflection for infrastructure-as-code decorators",
   "keywords": [
@@ -44,7 +44,6 @@
     "@swc/core": "catalog:",
     "@swc/helpers": "catalog:",
     "@vitest/coverage-v8": "catalog:",
-    "@vitest/runner": "catalog:",
     "@cdktn/vitest": "catalog:",
     "typescript": "catalog:",
     "unplugin-swc": "catalog:",

@@ -1,6 +1,6 @@
 {
   "name": "@lafken/auth",
-  "version": "0.15.0",
+  "version": "0.16.7",
   "private": false,
   "description": "Define Cognito User Pools using TypeScript decorators - simplified authentication infrastructure with Lafken",
   "keywords": [
@@ -67,7 +67,6 @@
     "@swc/core": "catalog:",
     "@swc/helpers": "catalog:",
     "@vitest/coverage-v8": "catalog:",
-    "@vitest/runner": "catalog:",
     "cdktn": "catalog:",
     "@cdktn/vitest": "catalog:",
     "constructs": "catalog:",

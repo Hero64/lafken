@@ -2,7 +2,7 @@ import { ApiGatewayIntegration } from '@cdktn/provider-aws/lib/api-gateway-integ
 import { ApiGatewayIntegrationResponse } from '@cdktn/provider-aws/lib/api-gateway-integration-response';
 import { ApiGatewayMethod } from '@cdktn/provider-aws/lib/api-gateway-method';
 import { ApiGatewayMethodResponse } from '@cdktn/provider-aws/lib/api-gateway-method-response';
-import { Testing } from 'cdktn';
+import { Testing, Token } from 'cdktn';
 import { describe, expect, it } from 'vitest';
 import type { CorsOptions } from '../../../../../resolver.types';
 import { setupInternalTestingRestApi } from '../../../../../utils/testing.utils';
@@ -22,11 +22,11 @@ describe('CorsHelper', () => {
       expect(headers['method.response.header.Access-Control-Allow-Origin']).toBe("'*'");
     });
 
-    it('should set allow origin to null when allowOrigins is false', () => {
-      const headers = corsHelper.buildHeaders({ allowOrigins: false });
-      expect(headers['method.response.header.Access-Control-Allow-Origin']).toBe(
-        "'null'"
-      );
+    it('should report cors as disabled when allowOrigins is false', () => {
+      expect(corsHelper.isEnabled({ allowOrigins: false })).toBe(false);
+      expect(corsHelper.isEnabled(undefined)).toBe(false);
+      expect(corsHelper.isEnabled({ allowOrigins: true })).toBe(true);
+      expect(corsHelper.isEnabled({})).toBe(true);
     });
 
     it('should set the specific origin string', () => {
@@ -38,23 +38,36 @@ describe('CorsHelper', () => {
       );
     });
 
-    it('should use the first origin from an array', () => {
-      const headers = corsHelper.buildHeaders({
-        allowOrigins: ['https://a.com', 'https://b.com'],
-      });
-      expect(headers['method.response.header.Access-Control-Allow-Origin']).toBe(
-        "'https://a.com'"
-      );
+    it('should set Vary to Origin for a specific origin', () => {
+      const headers = corsHelper.buildHeaders({ allowOrigins: 'https://a.com' });
+      expect(headers['method.response.header.Vary']).toBe("'Origin'");
     });
 
-    it('should fallback to * for empty origin array', () => {
-      const headers = corsHelper.buildHeaders({ allowOrigins: [] });
-      expect(headers['method.response.header.Access-Control-Allow-Origin']).toBe("'*'");
+    it('should not set Vary when every origin is allowed', () => {
+      const headers = corsHelper.buildHeaders({ allowOrigins: true });
+      expect(headers['method.response.header.Vary']).toBeUndefined();
     });
 
-    it('should set * for RegExp origins', () => {
-      const headers = corsHelper.buildHeaders({ allowOrigins: /example\.com/ });
-      expect(headers['method.response.header.Access-Control-Allow-Origin']).toBe("'*'");
+    it('should reject an array of origins', () => {
+      expect(() =>
+        corsHelper.buildHeaders({
+          allowOrigins: ['https://a.com', 'https://b.com'],
+        } as unknown as CorsOptions)
+      ).toThrow(/single origin/);
+    });
+
+    it('should reject a RegExp origin', () => {
+      expect(() =>
+        corsHelper.buildHeaders({
+          allowOrigins: /example\.com/,
+        } as unknown as CorsOptions)
+      ).toThrow(/boolean or a string/);
+    });
+
+    it('should reject * combined with credentials', () => {
+      expect(() =>
+        corsHelper.buildHeaders({ allowOrigins: true, allowCredentials: true })
+      ).toThrow(/allowCredentials/);
     });
 
     it('should set default allowed methods when not provided', () => {
@@ -80,14 +93,50 @@ describe('CorsHelper', () => {
       );
     });
 
-    it('should set * for allowed headers when true', () => {
+    it('should set * plus Authorization for allowed headers when true', () => {
       const headers = corsHelper.buildHeaders({ allowHeaders: true });
-      expect(headers['method.response.header.Access-Control-Allow-Headers']).toBe("'*'");
+      expect(headers['method.response.header.Access-Control-Allow-Headers']).toBe(
+        "'*,Authorization'"
+      );
     });
 
-    it('should set empty for allowed headers when false', () => {
+    it('should reject allowHeaders true combined with credentials', () => {
+      expect(() =>
+        corsHelper.buildHeaders({
+          allowOrigins: 'https://a.com',
+          allowHeaders: true,
+          allowCredentials: true,
+        })
+      ).toThrow(/allowHeaders/);
+    });
+
+    it('should omit allowed headers when false', () => {
       const headers = corsHelper.buildHeaders({ allowHeaders: false });
-      expect(headers['method.response.header.Access-Control-Allow-Headers']).toBe("''");
+      expect(
+        headers['method.response.header.Access-Control-Allow-Headers']
+      ).toBeUndefined();
+    });
+
+    it.each(['https://a.com/', 'https://a.com/path', "https://a'b.com", 'a.com'])(
+      'should reject the invalid origin %s',
+      (allowOrigins) => {
+        expect(() => corsHelper.buildHeaders({ allowOrigins })).toThrow(/valid origin/);
+      }
+    );
+
+    it('should accept an unresolved token origin', () => {
+      const allowOrigins = Token.asString({ resolve: () => 'https://a.com' });
+      const headers = corsHelper.buildHeaders({ allowOrigins });
+      expect(headers['method.response.header.Access-Control-Allow-Origin']).toBe(
+        `'${allowOrigins}'`
+      );
+    });
+
+    it('should accept an origin with a port', () => {
+      const headers = corsHelper.buildHeaders({ allowOrigins: 'http://localhost:3000' });
+      expect(headers['method.response.header.Access-Control-Allow-Origin']).toBe(
+        "'http://localhost:3000'"
+      );
     });
 
     it('should set custom allowed headers', () => {
@@ -116,7 +165,10 @@ describe('CorsHelper', () => {
     });
 
     it('should set allow credentials when true', () => {
-      const headers = corsHelper.buildHeaders({ allowCredentials: true });
+      const headers = corsHelper.buildHeaders({
+        allowOrigins: 'https://example.com',
+        allowCredentials: true,
+      });
       expect(headers['method.response.header.Access-Control-Allow-Credentials']).toBe(
         "'true'"
       );

@@ -52,7 +52,7 @@ createApp({
       restApi: {
         name: 'my-rest-api',
         cors: { allowOrigins: true },
-        stage: { stageName: 'dev' },
+        stages: [{ stageName: 'dev' }],
       },
     }),
   ],
@@ -62,13 +62,15 @@ createApp({
 
 If no configuration is passed to `ApiResolver`, a default API Gateway is created with minimal settings. You can also create multiple APIs within the same application by passing multiple configuration objects.
 
+`stages` is an array — each entry deploys a separate stage (e.g. `dev`, `staging`, `prod`) of the same API. If omitted, a single default stage named `api` is created.
+
 ### API Definition: `resource` vs `openapi`
 
 The `definition` option on `restApi` controls **how API Gateway generates and manages your API structure**. It accepts two values:
 
-| Value      | Default | Description                                                                                           |
-| ---------- | ------- | ----------------------------------------------------------------------------------------------------- |
-| `resource` | ✅      | Each element of the API (resources, methods, integrations, models, validators, authorizers, docs) is created as an individual Terraform resource. |
+| Value      | Default | Description                                                                                                                                              |
+| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resource` | ✅      | Each element of the API (resources, methods, integrations, models, validators, authorizers, docs) is created as an individual Terraform resource.        |
 | `openapi`  |         | The whole API structure is assembled into a single OpenAPI 3.0 document (with `x-amazon-apigateway-*` extensions) and imported into the REST API `body`. |
 
 ```typescript
@@ -111,7 +113,9 @@ export class ArticleApi {
     summary: 'Get article by id',
     description: 'Get the full article details',
   })
-  getById() { /* ... */ }
+  getById() {
+    /* ... */
+  }
 }
 ```
 
@@ -121,7 +125,59 @@ In `resource` mode the same information is stored as `aws_api_gateway_documentat
 
 #### Supported integrations
 
-All AWS service integrations work in both modes (`bucket`, `dynamodb`, `queue`, `state-machine`, `event-bridge`, and plain Lambda-backed methods). If an integration is not supported in `openapi` mode, deployment fails with a clear error.
+All AWS service integrations work in both modes (`bucket`, `dynamodb`, `queue`, `state-machine`, `event-bridge`, `kinesis`, and plain Lambda-backed methods). If an integration is not supported in `openapi` mode, deployment fails with a clear error.
+
+### REST API Options Reference
+
+Beyond `cors`, `stages`, `auth`, and `definition` shown above, `restApi` accepts:
+
+| Option                      | Type                                                  | Description                                                                                                                                                                                      |
+| --------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `methodSettings`            | `MethodSettings`                                      | Default caching/logging/metrics/throttling for every method of every stage. A stage's own `methodSettings` overrides this default, and `@Api`/method-level settings override both.               |
+| `defaultResponses`          | `ApiDefaultResponse`                                  | Overrides the body of API Gateway's own gateway responses (`unauthorized`, `throttled`, `default4xx`, `wafFiltered`, ...) — the responses API Gateway returns before your integration ever runs. |
+| `outputs`                   | `ResourceOutputType<'arn' \| 'id' \| 'executionArn'>` | Exports REST API attributes to SSM Parameter Store or as Terraform outputs.                                                                                                                      |
+| `ref`                       | `string`                                              | Registers the API as a named global reference, retrievable elsewhere via `Refs.resourceValue('api::<ref>', attr)`.                                                                               |
+| `apiKeySource`              | `'header' \| 'authorizer'`                            | Where API Gateway reads the API key from for key-validated methods.                                                                                                                              |
+| `supportedMediaTypes`       | `string[]`                                            | Binary media (`Content-Type`) types the API accepts/returns.                                                                                                                                     |
+| `endpointConfiguration`     | `{ type: 'edge' \| 'regional' \| 'private', ... }`    | API Gateway endpoint type; `private` additionally requires `vpcEndpointIds`.                                                                                                                     |
+| `disableExecuteApiEndpoint` | `boolean`                                             | Disables the default `execute-api` endpoint — use when the API is only exposed through a custom domain.                                                                                          |
+| `minCompressionSize`        | `number`                                              | Minimum response size (bytes) before API Gateway compresses it.                                                                                                                                  |
+
+```typescript
+new ApiResolver({
+  restApi: {
+    name: 'my-rest-api',
+    methodSettings: {
+      metricsEnabled: true,
+      loggingLevel: 'error',
+      throttlingRateLimit: 100,
+    },
+    defaultResponses: {
+      unauthorized: { message: 'Unauthorized' },
+      default4xx: { message: 'Client error' },
+    },
+    outputs: [{ type: 'output', name: 'api_execution_arn', value: 'executionArn' }],
+    ref: 'main-api',
+    endpointConfiguration: { type: 'regional' },
+    disableExecuteApiEndpoint: true,
+  },
+});
+```
+
+### Referencing an Existing REST API
+
+Set `isExternal: true` to attach `ApiResolver` to an API Gateway REST API that already exists — created outside Lafken, or shared across apps — instead of creating a new one. Lafken looks it up by `name` and still generates resources, methods, and integrations under it; only the REST API resource itself is skipped:
+
+```typescript
+new ApiResolver({
+  restApi: {
+    name: 'shared-rest-api',
+    isExternal: true,
+  },
+});
+```
+
+`cors`, `auth`, `stages`, `methodSettings`, `defaultResponses`, `description`, and `ref` are still available. The options exclusive to newly created REST APIs (`apiKeySource`, `supportedMediaTypes`, `endpointConfiguration`, `disableExecuteApiEndpoint`, `minCompressionSize`, `outputs`, `definition`) don't apply, since there's no REST API resource to configure them on.
 
 ## Features
 
@@ -167,18 +223,27 @@ class ArticleApi {
 
 Handler methods receive structured input through the `@Event` decorator combined with an `@ApiRequest` class. Field decorators specify where each value is extracted from in the HTTP request:
 
-| Decorator        | Source                         | Always Required |
-| ---------------- | ------------------------------ | --------------- |
-| `@BodyParam`     | Request body                   | Yes (default)   |
-| `@PathParam`     | URL path parameter             | Yes (always)    |
-| `@QueryParam`    | Query string parameter         | Yes (default)   |
-| `@HeaderParam`   | HTTP header                    | Yes (default)   |
-| `@ContextParam`  | API Gateway request context    | Yes (always)    |
+| Decorator        | Source                           | Always Required                    |
+| ---------------- | -------------------------------- | ---------------------------------- |
+| `@BodyParam`     | Request body                     | Yes (default)                      |
+| `@PathParam`     | URL path parameter               | Yes (always)                       |
+| `@QueryParam`    | Query string parameter           | Yes (default)                      |
+| `@HeaderParam`   | HTTP header                      | Yes (default)                      |
+| `@ContextParam`  | API Gateway request context      | Yes (always)                       |
+| `@VelocityParam` | Raw Velocity template expression | — (not part of the OpenAPI schema) |
 
 These decorators generate a fully resolved Velocity `requestTemplate` internally, mapping each field to the correct source.
 
 ```typescript
-import { Api, Post, Event, ApiRequest, PathParam, BodyParam, QueryParam } from '@lafken/api/main';
+import {
+  Api,
+  Post,
+  Event,
+  ApiRequest,
+  PathParam,
+  BodyParam,
+  QueryParam,
+} from '@lafken/api/main';
 
 @ApiRequest()
 class CreateCommentPayload {
@@ -246,8 +311,12 @@ The generated model schema nests them as OpenAPI does, and the runtime validator
 element outside the enum:
 
 ```json
-{ "type": "array", "minItems": 1, "uniqueItems": true,
-  "items": { "type": "string", "enum": ["fire", "water", "grass"] } }
+{
+  "type": "array",
+  "minItems": 1,
+  "uniqueItems": true,
+  "items": { "type": "string", "enum": ["fire", "water", "grass"] }
+}
 ```
 
 `@ResField` accepts the same `items` option for response fields.
@@ -296,31 +365,42 @@ class AuditedPayload {
 }
 ```
 
+#### Velocity Template Parameter
+
+`@VelocityParam` injects a raw Apache Velocity (VTL) expression directly into the generated request mapping template, for cases the other field decorators don't cover. The decorated property name becomes the JSON key; the `template` string becomes its value, unescaped:
+
+```typescript
+@ApiRequest()
+class ForwardRawBody {
+  @BodyParam()
+  name: string;
+
+  @VelocityParam({ template: "$input.json('$')" })
+  raw: any;
+}
+// Generated template: { "name": "...", "raw": $input.json('$') }
+```
+
 ### AWS Service Integrations
 
-HTTP methods can integrate directly with AWS services without an intermediate Lambda function. Set the `integration` property on the method decorator and use `@IntegrationOptions` to reference other infrastructure resources via `getResourceValue`.
+HTTP methods can integrate directly with AWS services without an intermediate Lambda function. Set the `integration` property on the method decorator and reference other infrastructure resources with `Refs.resourceValue`/`Refs.ssmValue`, imported directly from `@lafken/common`.
 
 Supported integrations:
 
-| Integration      | Actions                        |
-| ---------------- | ------------------------------ |
-| `bucket`         | `Download`, `Upload`, `Delete` |
-| `dynamodb`       | `Query`, `Put`, `Delete`       |
-| `queue`          | `SendMessage`                  |
-| `state-machine`  | `Start`, `Stop`, `Status`      |
-| `event-bridge`   | `PutEvents`                    |
+| Integration     | Actions                        |
+| --------------- | ------------------------------ |
+| `bucket`        | `Download`, `Upload`, `Delete` |
+| `dynamodb`      | `Query`, `Put`, `Delete`       |
+| `queue`         | `SendMessage`                  |
+| `state-machine` | `Start`, `Stop`, `Status`      |
+| `event-bridge`  | `PutEvents`                    |
+| `kinesis`       | `PutRecord`                    |
 
 #### S3 Bucket Integration
 
 ```typescript
-import {
-  Api,
-  Get,
-  Put,
-  IntegrationOptions,
-  type BucketIntegrationOption,
-  type BucketIntegrationResponse,
-} from '@lafken/api/main';
+import { Api, Get, Put, type BucketIntegrationResponse } from '@lafken/api/main';
+import { Refs } from '@lafken/common';
 
 @Api({ path: '/documents' })
 class DocumentApi {
@@ -328,11 +408,9 @@ class DocumentApi {
     integration: 'bucket',
     action: 'Download',
   })
-  download(
-    @IntegrationOptions() { getResourceValue }: BucketIntegrationOption,
-  ): BucketIntegrationResponse {
+  download(): BucketIntegrationResponse {
     return {
-      bucket: getResourceValue('bucket::project-documents', 'id'),
+      bucket: Refs.resourceValue('bucket::project-documents', 'id'),
       object: 'report.pdf',
     };
   }
@@ -341,11 +419,9 @@ class DocumentApi {
     integration: 'bucket',
     action: 'Upload',
   })
-  upload(
-    @IntegrationOptions() { getResourceValue }: BucketIntegrationOption,
-  ): BucketIntegrationResponse {
+  upload(): BucketIntegrationResponse {
     return {
-      bucket: getResourceValue('bucket::project-documents', 'id'),
+      bucket: Refs.resourceValue('bucket::project-documents', 'id'),
       object: 'new-report.pdf',
     };
   }
@@ -359,11 +435,10 @@ import {
   Api,
   Get,
   Post,
-  IntegrationOptions,
-  type DynamoIntegrationOption,
   type DynamoQueryIntegrationResponse,
   type DynamoPutIntegrationResponse,
 } from '@lafken/api/main';
+import { Refs } from '@lafken/common';
 
 @Api({ path: '/products' })
 class ProductApi {
@@ -371,11 +446,9 @@ class ProductApi {
     integration: 'dynamodb',
     action: 'Query',
   })
-  search(
-    @IntegrationOptions() { getResourceValue }: DynamoIntegrationOption,
-  ): DynamoQueryIntegrationResponse {
+  search(): DynamoQueryIntegrationResponse {
     return {
-      tableName: getResourceValue('dynamo::products-table', 'id'),
+      tableName: Refs.resourceValue('dynamo::products-table', 'id'),
       partitionKey: { category: 'electronics' },
     };
   }
@@ -384,11 +457,9 @@ class ProductApi {
     integration: 'dynamodb',
     action: 'Put',
   })
-  add(
-    @IntegrationOptions() { getResourceValue }: DynamoIntegrationOption,
-  ): DynamoPutIntegrationResponse {
+  add(): DynamoPutIntegrationResponse {
     return {
-      tableName: getResourceValue('dynamo::products-table', 'id'),
+      tableName: Refs.resourceValue('dynamo::products-table', 'id'),
       data: { name: 'Keyboard', price: 75 },
     };
   }
@@ -402,10 +473,9 @@ import {
   Api,
   Post,
   Event,
-  IntegrationOptions,
-  type QueueIntegrationOption,
   type QueueSendMessageIntegrationResponse,
 } from '@lafken/api/main';
+import { Refs } from '@lafken/common';
 
 @Api({ path: '/notifications' })
 class NotificationApi {
@@ -413,11 +483,9 @@ class NotificationApi {
     integration: 'queue',
     action: 'SendMessage',
   })
-  enqueue(
-    @IntegrationOptions() { getResourceValue }: QueueIntegrationOption,
-  ): QueueSendMessageIntegrationResponse {
+  enqueue(): QueueSendMessageIntegrationResponse {
     return {
-      queueName: getResourceValue('queue::notification-queue', 'id'),
+      queueName: Refs.resourceValue('queue::notification-queue', 'id'),
       body: { type: 'welcome', recipient: 'new-user' },
     };
   }
@@ -453,11 +521,10 @@ import {
   Api,
   Post,
   Get,
-  IntegrationOptions,
-  type StateMachineIntegrationOption,
   type StateMachineStartIntegrationResponse,
   type StateMachineStatusIntegrationResponse,
 } from '@lafken/api/main';
+import { Refs } from '@lafken/common';
 
 @Api({ path: '/workflows' })
 class WorkflowApi {
@@ -465,11 +532,9 @@ class WorkflowApi {
     integration: 'state-machine',
     action: 'Start',
   })
-  start(
-    @IntegrationOptions() { getResourceValue }: StateMachineIntegrationOption,
-  ): StateMachineStartIntegrationResponse {
+  start(): StateMachineStartIntegrationResponse {
     return {
-      stateMachineArn: getResourceValue('state-machine::processing-workflow', 'arn'),
+      stateMachineArn: Refs.resourceValue('state-machine::processing-workflow', 'arn'),
       input: { step: 'begin' },
     };
   }
@@ -478,11 +543,9 @@ class WorkflowApi {
     integration: 'state-machine',
     action: 'Status',
   })
-  status(
-    @IntegrationOptions() { getResourceValue }: StateMachineIntegrationOption,
-  ): StateMachineStatusIntegrationResponse {
+  status(): StateMachineStatusIntegrationResponse {
     return {
-      executionArn: getResourceValue('state-machine::processing-workflow', 'arn'),
+      executionArn: Refs.resourceValue('state-machine::processing-workflow', 'arn'),
     };
   }
 }
@@ -494,10 +557,9 @@ class WorkflowApi {
 import {
   Api,
   Post,
-  IntegrationOptions,
-  type EventBridgeIntegrationOption,
   type EventBridgePutEventsIntegrationResponse,
 } from '@lafken/api/main';
+import { Refs } from '@lafken/common';
 
 @Api({ path: '/events' })
 class EventApi {
@@ -505,11 +567,9 @@ class EventApi {
     integration: 'event-bridge',
     action: 'PutEvents',
   })
-  publish(
-    @IntegrationOptions() { getResourceValue }: EventBridgeIntegrationOption,
-  ): EventBridgePutEventsIntegrationResponse {
+  publish(): EventBridgePutEventsIntegrationResponse {
     return {
-      eventBusName: getResourceValue('event-bus::orders-bus', 'id'),
+      eventBusName: Refs.resourceValue('event-bus::orders-bus', 'id'),
       source: 'orders',
       detailType: 'OrderCreated',
       detail: { orderId: '123' },
@@ -543,6 +603,43 @@ publishOrder(
 ```
 
 When `eventBusName` is omitted, the event is published to the default event bus.
+
+#### Kinesis Integration
+
+```typescript
+import { Api, Post, type KinesisPutRecordIntegrationResponse } from '@lafken/api/main';
+import { Refs } from '@lafken/common';
+
+@Api({ path: '/tracking' })
+class TrackingApi {
+  @Post({
+    integration: 'kinesis',
+    action: 'PutRecord',
+  })
+  track(): KinesisPutRecordIntegrationResponse {
+    return {
+      streamName: Refs.resourceValue('kinesis::activity-stream', 'id'),
+      data: { userId: '123', action: 'login' },
+      partitionKey: 'user-123',
+    };
+  }
+}
+```
+
+`data` is base64-encoded automatically and, like `queue`'s `body` and `event-bridge`'s `detail`, can mix static values with `@Event` fields. `partitionKey` (used to route the record to a shard) and the optional `sequenceNumberForOrdering` accept either a literal or an `@Event` parameter.
+
+Direct integration methods can also use `getCurrentDate()` (from `@lafken/api/main`) to embed the API Gateway request timestamp into the generated VTL template:
+
+```typescript
+import { getCurrentDate } from '@lafken/api/main';
+
+add(): DynamoPutIntegrationResponse {
+  return {
+    tableName: Refs.resourceValue('dynamo::products-table', 'id'),
+    data: { name: 'Keyboard', createdAt: getCurrentDate() },
+  };
+}
+```
 
 ### Responses
 
@@ -678,9 +775,12 @@ import { ApiKeyAuthorizer } from '@lafken/api/main';
   defaultKeys: ['default-key'],
   quota: { limit: 10000, period: 'month' },
   throttle: { burstLimit: 50, rateLimit: 100 },
+  createUsagePlan: true,
 })
 export class PlatformApiKey {}
 ```
+
+`createUsagePlan` (default `true`) provisions a usage plan resource holding the `quota`/`throttle` settings above.
 
 #### Custom Authorizer
 
@@ -716,13 +816,14 @@ The handler receives an `AuthorizationHandlerEvent` — the standard `APIGateway
 
 #### Cognito Authorizer
 
-Integrates with an Amazon Cognito User Pool for token-based authorization. Requires `@lafken/auth` to be configured first:
+Integrates with an Amazon Cognito User Pool for token-based authorization. Requires `@lafken/auth` to be configured first. `userPoolArn` typically references the pool created elsewhere in the app via `Refs.resourceValue()`:
 
 ```typescript
 import { CognitoAuthorizer } from '@lafken/api/main';
+import { Refs } from '@lafken/common';
 
 @CognitoAuthorizer({
-  userPool: 'main-user-pool',
+  userPoolArn: Refs.resourceValue('user-pool::main-user-pool', 'arn'),
   name: 'cognito-auth',
   header: 'Authorization',
   authorizerResultTtlInSeconds: 300,
@@ -757,7 +858,9 @@ Apply to all methods in a class:
   path: '/admin',
   auth: { authorizerName: 'platform-api-key' },
 })
-class AdminApi { /* ... */ }
+class AdminApi {
+  /* ... */
+}
 ```
 
 Apply to a specific method:

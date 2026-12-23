@@ -21,11 +21,11 @@ export class SendMessageIntegration implements Integration {
   constructor(protected props: IntegrationProps) {}
 
   async create() {
-    const { restApi, apiGatewayMethod } = this.props;
+    const { restApi, apiGatewayMethod, routeId } = this.props;
 
     const compute = await this.compute();
 
-    const integration = new LafkenIntegration(restApi, `${compute.name}-integration`, {
+    const integration = new LafkenIntegration(restApi, `${routeId}-integration`, {
       httpMethod: apiGatewayMethod.httpMethod,
       resourceId: apiGatewayMethod.resourceId,
       restApiId: restApi.id,
@@ -43,19 +43,12 @@ export class SendMessageIntegration implements Integration {
       },
     });
 
-    if (compute.resolveResource.hasUnresolved()) {
-      integration.onResolve(async () => {
-        const rebuilt = await compute.rebuild();
-        integration.addOverride('uri', rebuilt.uri);
-        integration.addOverride('request_templates.application/json', rebuilt.template);
-      });
-    }
-
     restApi.responseFactory.createResponses(
       apiGatewayMethod,
       integration,
       compute.responseHandlers,
-      compute.name
+      compute.name,
+      this.props.cors
     );
 
     return integration;
@@ -69,7 +62,8 @@ export class SendMessageIntegration implements Integration {
     const { operationResponses, integrationResponses } =
       restApi.responseFactory.buildResponseFragments(
         compute.responseHandlers,
-        compute.name
+        compute.name,
+        this.props.cors
       );
 
     const integration = toXAmazonIntegration(
@@ -90,14 +84,6 @@ export class SendMessageIntegration implements Integration {
       integrationResponses
     );
 
-    if (compute.resolveResource.hasUnresolved()) {
-      restApi.openapiFactory.addDeferred(async () => {
-        const rebuilt = await compute.rebuild();
-        integration.uri = rebuilt.uri;
-        integration.requestTemplates = { 'application/json': rebuilt.template };
-      });
-    }
-
     return { integration, responses: operationResponses };
   }
 
@@ -113,16 +99,11 @@ export class SendMessageIntegration implements Integration {
       responseTemplateHelper,
     } = this.props;
 
-    const { options, resolveResource } =
-      integrationHelper.generateIntegrationOptions(restApi);
     const name = `${resourceMetadata.name}-${handler.name}`;
 
     const resource: InitializedClass<QueueSendMessageIntegrationResponse> =
       new classResource();
-    const integrationResponse = await resource[handler.name](
-      proxyHelper.createEvent(),
-      options
-    );
+    const integrationResponse = await resource[handler.name](proxyHelper.createEvent());
 
     const role = integrationHelper.createRole({
       name,
@@ -134,30 +115,15 @@ export class SendMessageIntegration implements Integration {
       additionalServices: handler.additionalServices,
     });
 
-    const rebuild = async () => {
-      const rebuilt = await resource[handler.name](proxyHelper.createEvent(), options);
-      if (resolveResource.hasUnresolved()) {
-        throw new Error(`unresolved dependencies in ${handler.name} integration`);
-      }
-      return {
-        uri: this.getUri(rebuilt),
-        template: this.createTemplate(rebuilt),
-      };
-    };
-
     return {
       name,
       role,
-      resolveResource,
-      uri: resolveResource.hasUnresolved() ? '' : this.getUri(integrationResponse),
-      requestTemplate: resolveResource.hasUnresolved()
-        ? ''
-        : this.createTemplate(integrationResponse),
+      uri: this.getUri(integrationResponse),
+      requestTemplate: this.createTemplate(integrationResponse),
       responseHandlers: integrationHelper.generateResponseTemplate(
         responseHelper.handlerResponse,
         responseTemplateHelper
       ),
-      rebuild,
     };
   }
 
@@ -195,7 +161,9 @@ export class SendMessageIntegration implements Integration {
         return `&MessageBody=${this.createBodyObjectTemplate(value)}`;
       }
 
-      throw new Error('Body message only support event parameters');
+      throw new Error(
+        'SQS SendMessage body must be a string, an object, an array or an event field reference.'
+      );
     }
 
     if (bodyResolver.path === '' && bodyResolver.field.type === 'Object') {
@@ -204,14 +172,18 @@ export class SendMessageIntegration implements Integration {
       );
 
       if (!isAllBodyValues) {
-        throw new Error('Body message only support body source parameters');
+        throw new Error(
+          "SQS SendMessage body: when the whole payload is the message, every field must have source 'body'."
+        );
       }
 
       return "&MessageBody=$util.urlEncode($input.json('$'))";
     }
 
     if (bodyResolver.field.source !== 'body') {
-      throw new Error('Body message only support single body event parameter');
+      throw new Error(
+        `SQS SendMessage body field "${bodyResolver.path}" must have source 'body'; received "${bodyResolver.field.source}".`
+      );
     }
 
     return `&MessageBody={"${bodyResolver.path}":$util.urlEncode($input.json('$.${bodyResolver.path}'))}`;

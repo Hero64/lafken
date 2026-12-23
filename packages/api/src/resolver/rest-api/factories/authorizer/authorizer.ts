@@ -18,7 +18,6 @@ import {
   initLambdaAssetMetadata,
   LambdaHandler,
   lafkenResource,
-  resolveCallbackResource,
 } from '@lafken/resolver';
 import type { TerraformResource } from 'cdktn';
 import {
@@ -105,7 +104,9 @@ export class AuthorizerFactory {
 
     const authorizerMetadata = this.authorizerMetadata[id];
     if (!authorizerMetadata) {
-      throw new Error(`authorized ${id} not found`);
+      throw new Error(
+        `Authorizer "${id}" not found. Registered authorizers: ${Object.keys(this.authorizerMetadata).join(', ') || 'none'}. Check "authorizerName" or the API's default authorizer.`
+      );
     }
 
     switch (authorizerMetadata.type) {
@@ -135,7 +136,9 @@ export class AuthorizerFactory {
         return [{ [API_KEY_SCHEME]: [] }];
       }
       default: {
-        throw new Error('authorizer type  not defined');
+        throw new Error(
+          `Authorizer "${id}" has unsupported type "${(authorizerMetadata as { type: string }).type}". Supported types: ${Object.values(ApiAuthorizerType).join(', ')}. Use @CognitoAuthorizer, @CustomAuthorizer or @ApiKeyAuthorizer.`
+        );
       }
     }
   }
@@ -160,7 +163,9 @@ export class AuthorizerFactory {
 
     const authorizerMetadata = this.authorizerMetadata[id];
     if (!authorizerMetadata) {
-      throw new Error(`authorized ${id} not found`);
+      throw new Error(
+        `Authorizer "${id}" not found. Registered authorizers: ${Object.keys(this.authorizerMetadata).join(', ') || 'none'}. Check "authorizerName" or the API's default authorizer.`
+      );
     }
 
     switch (authorizerMetadata.type) {
@@ -198,7 +203,9 @@ export class AuthorizerFactory {
         };
       }
       default: {
-        throw new Error('authorizer type  not defined');
+        throw new Error(
+          `Authorizer "${id}" has unsupported type "${(authorizerMetadata as { type: string }).type}". Supported types: ${Object.values(ApiAuthorizerType).join(', ')}. Use @CognitoAuthorizer, @CustomAuthorizer or @ApiKeyAuthorizer.`
+        );
       }
     }
   }
@@ -251,7 +258,9 @@ export class AuthorizerFactory {
     );
 
     if (!handler) {
-      throw new Error('custom authorizer require a lambda handler');
+      throw new Error(
+        `Custom authorizer "${metadata.name}" requires a handler. Add a method decorated with @AuthorizerHandler() to the @CustomAuthorizer class.`
+      );
     }
 
     initLambdaAssetMetadata({
@@ -342,18 +351,7 @@ export class AuthorizerFactory {
       };
       this.scope.openapiFactory.addSecurityScheme(metadata.name, scheme);
 
-      const userPoolArn = resolveCallbackResource(this.scope, metadata.userPoolArn);
-      if (userPoolArn) {
-        xAuthorizer.providerARNs = [userPoolArn];
-      } else {
-        this.scope.openapiFactory.addDeferred(() => {
-          const resolvedArn = resolveCallbackResource(this.scope, metadata.userPoolArn);
-          if (!resolvedArn) {
-            throw new Error('userPoolArn not found, please check user pool ref');
-          }
-          xAuthorizer.providerARNs = [resolvedArn];
-        });
-      }
+      xAuthorizer.providerARNs = [metadata.userPoolArn];
 
       this.authorizerIds[metadata.name] = metadata.name;
       return;
@@ -369,21 +367,7 @@ export class AuthorizerFactory {
       authorizerResultTtlInSeconds: metadata.authorizerResultTtlInSeconds,
     });
 
-    const userPoolArn = resolveCallbackResource(this.scope, metadata.userPoolArn);
-
-    if (userPoolArn) {
-      authorizer.providerArns = [userPoolArn];
-    } else {
-      authorizer.onResolve(() => {
-        const userPoolArn = resolveCallbackResource(this.scope, metadata.userPoolArn);
-
-        if (!userPoolArn) {
-          throw new Error('userPoolArn not found, please check user pool ref');
-        }
-
-        authorizer.providerArns = [userPoolArn];
-      });
-    }
+    authorizer.providerArns = [metadata.userPoolArn];
 
     this.authResources.push(authorizer);
     this.createDoc(metadata.name, metadata.description);

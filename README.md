@@ -21,7 +21,7 @@ Lafken leverages [CDKTN](https://github.com/open-constructs/cdk-terrain) (former
 
 If you find Lafken useful, please consider supporting the CDKTN project. Your support helps us grow the ecosystem and continue building better tools together.
 
-##  Key Features
+## Key Features
 
 - **Decorator-Based**: Define infrastructure with familiar TypeScript decorators
 - **Type-Safe**: Full TypeScript support with autocomplete for resources
@@ -95,15 +95,15 @@ export class HelloRequestEvent {
 }
 
 @Api({
-  path: '/hello'
+  path: '/hello',
 })
 export class HelloApi {
   @Get({
-    path: '/{name}'
+    path: '/{name}',
   })
   greet(@Event(HelloRequestEvent) event: HelloRequestEvent) {
     return {
-      message: `Hello, ${event.name}!`
+      message: `Hello, ${event.name}!`,
     };
   }
 }
@@ -134,6 +134,7 @@ createApp({
 ```
 
 That's it! Lafken generates all the AWS infrastructure:
+
 - API Gateway REST API
 - Lambda function
 - IAM roles with least-privilege permissions
@@ -146,27 +147,31 @@ That's it! Lafken generates all the AWS infrastructure:
 Define environment variables for your Lambda functions with support for static and dynamic values:
 
 ```ts
+import { getResourceValue, getSSMValue } from '@lafken/common';
+
 @Api({ path: '/users' })
 export class UserApi {
   @Get({
     path: '/{id}',
     lambda: {
-      env: ({ getResourceValue, getSSMValue }) => ({
+      env: {
         // Static value
         APP_NAME: 'my-app',
-        
+
         // Environment variable
         DEBUG: process.env.DEBUG || 'false',
-        
+
         // Dynamic reference to another resource
         TABLE_NAME: getResourceValue('dynamo::users', 'name'),
-        
+
         // AWS Systems Manager Parameter Store
-        API_KEY: getSSMValue('/my-app/api-key')
-      }),
-    }
+        API_KEY: getSSMValue('/my-app/api-key'),
+      },
+    },
   })
-  getUser() { /* ... */ }
+  getUser() {
+    /* ... */
+  }
 }
 ```
 
@@ -215,9 +220,13 @@ Each key is a resource scope, and the value is a union of valid resource names f
 Now you get full autocomplete:
 
 ```ts
-getResourceValue('dynamo::my-table', 'arn')    // ✓ TypeScript knows this is valid
-getResourceValue('dynamo::invalid', 'arn')      // ✗ TypeScript error
+getResourceValue('dynamo::my-table', 'arn'); // ✓ TypeScript knows this is valid
+getResourceValue('dynamo::invalid', 'arn'); // ✗ TypeScript error
 ```
+
+### More Reference Functions
+
+Besides `getResourceValue` and `getSSMValue`, `@lafken/common` exposes `getAccountId`, `getCallerArn`, `getRegion`, `getPartition`, `getDnsSuffix`, `fn` (Terraform built-in functions) and `token` (Terraform token utilities) — all safe to call directly anywhere a resource or lambda config value is expected. See [`@lafken/common`'s README](packages/common/README.md#cross-resource-references) for the full list.
 
 ### Creating Custom Resolvers
 
@@ -227,9 +236,15 @@ Extend Lafken with your own AWS services:
 import { ResolverType } from '@lafken/resolver';
 
 export class MyServiceResolver implements ResolverType {
-  async beforeCreate(scope) { /* Shared resources */ }
-  async create(module, resource) { /* Process resource */ }
-  async afterCreate(scope) { /* Configure integrations */ }
+  async beforeCreate(scope) {
+    /* Shared resources */
+  }
+  async create(module, resource) {
+    /* Process resource */
+  }
+  async afterCreate(scope) {
+    /* Configure integrations */
+  }
 }
 ```
 
@@ -237,20 +252,21 @@ export class MyServiceResolver implements ResolverType {
 
 Lafken is organized into focused packages. Here's what each does:
 
-| Package | Purpose |
-|---------|---------|
-| **@lafken/main** | Core engine - create apps and modules |
-| **@lafken/api** | REST APIs with API Gateway |
-| **@lafken/queue** | SQS queues and message processing |
-| **@lafken/event** | EventBridge event rules and buses |
-| **@lafken/schedule** | Scheduled Lambda functions |
-| **@lafken/state-machine** | Step Functions workflows |
-| **@lafken/bucket** | S3 bucket management |
-| **@lafken/dynamo** | DynamoDB tables |
-| **@lafken/auth** | Cognito authentication |
-| **@lafken/standalone** | Standalone Lambda functions |
-| **@lafken/resolver** | Base utilities for creating resolvers |
-| **@lafken/common** | Decorators and type utilities |
+| Package                   | Purpose                                       |
+| ------------------------- | --------------------------------------------- |
+| **@lafken/main**          | Core engine - create apps and modules         |
+| **@lafken/api**           | REST APIs with API Gateway                    |
+| **@lafken/queue**         | SQS queues and message processing             |
+| **@lafken/event**         | EventBridge event rules and buses             |
+| **@lafken/pubsub**        | AppSync Events channels for real-time pub/sub |
+| **@lafken/schedule**      | Scheduled Lambda functions                    |
+| **@lafken/state-machine** | Step Functions workflows                      |
+| **@lafken/bucket**        | S3 bucket management                          |
+| **@lafken/dynamo**        | DynamoDB tables                               |
+| **@lafken/auth**          | Cognito authentication                        |
+| **@lafken/standalone**    | Standalone Lambda functions                   |
+| **@lafken/resolver**      | Base utilities for creating resolvers         |
+| **@lafken/common**        | Decorators and type utilities                 |
 
 **View full documentation for each package:**
 
@@ -258,6 +274,7 @@ Lafken is organized into focused packages. Here's what each does:
 - [API Module](packages/api/README.md) - Create REST APIs
 - [Queue Module](packages/queue/README.md) - SQS queues and workers
 - [Event Module](packages/event/README.md) - EventBridge event rules
+- [PubSub Module](packages/pubsub/README.md) - AppSync Events channels
 - [Schedule Module](packages/schedule/README.md) - Scheduled tasks
 - [State Machine Module](packages/state-machine/README.md) - Step Functions
 - [Bucket Module](packages/bucket/README.md) - S3 buckets

@@ -1,4 +1,5 @@
 ---
+
 name: 🐛 Report a Bug
 description: Report a bug found to help us improve Lafken
 title: "[BUG] "
@@ -7,22 +8,27 @@ assignees: []
 ---
 
 ## 📝 Bug Description
+
 <!-- Provide a clear and concise description of the bug -->
 
 ## 🔄 Steps to Reproduce
+
 <!-- Detailed steps to reproduce the behavior -->
 
-1. 
-2. 
-3. 
+1.
+2.
+3.
 
 ## 🎯 Expected Behavior
+
 <!-- What should happen -->
 
 ## 😕 Actual Behavior
+
 <!-- What is currently happening -->
 
 ## 📸 Screenshots/Logs
+
 <!-- If applicable, add screenshots or logs that help explain the issue -->
 
 ```
@@ -30,6 +36,7 @@ Paste relevant logs or error messages here
 ```
 
 ## 🖥️ Environment
+
 <!-- Please provide information about your environment -->
 
 - **Operating System**: <!-- e.g., macOS 14.2 -->
@@ -39,6 +46,7 @@ Paste relevant logs or error messages here
 - **Affected Packages**: <!-- e.g., @lafken/api, @lafken/queue -->
 
 ## 📦 Minimal Reproducible Example
+
 <!-- Provide a minimal example that reproduces the bug -->
 
 ```typescript
@@ -46,6 +54,7 @@ Paste relevant logs or error messages here
 ```
 
 ## 🔍 Prior Investigation
+
 <!-- Have you investigated the issue? Have you checked similar issues? -->
 
 - [ ] I searched for similar issues
@@ -53,4 +62,5 @@ Paste relevant logs or error messages here
 - [ ] I included clear steps to reproduce
 
 ## 💡 Additional Context
+
 <!-- Any additional information that might be helpful -->

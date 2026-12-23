@@ -19,10 +19,7 @@ export type TransitionStorage =
   | 'glacier_ir';
 
 export type BucketOutputAttributes =
-  | 'id'
-  | 'arn'
-  | 'bucketDomainName'
-  | 'bucketRegionalDomainName';
+  'id' | 'arn' | 'bucketDomainName' | 'bucketRegionalDomainName';
 
 export interface Transition {
   /**

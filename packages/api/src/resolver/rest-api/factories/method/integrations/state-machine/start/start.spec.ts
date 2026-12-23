@@ -5,7 +5,7 @@ import { ApiGatewayModel } from '@cdktn/provider-aws/lib/api-gateway-model';
 import { IamRole } from '@cdktn/provider-aws/lib/iam-role';
 import { IamRolePolicy } from '@cdktn/provider-aws/lib/iam-role-policy';
 import { SfnStateMachine } from '@cdktn/provider-aws/lib/sfn-state-machine';
-import { enableBuildEnvVariable } from '@lafken/common';
+import { enableBuildEnvVariable, Refs } from '@lafken/common';
 import { lafkenResource } from '@lafken/resolver';
 import { Testing } from 'cdktn';
 import { describe, expect, it } from 'vitest';
@@ -15,10 +15,8 @@ import {
   ApiRequest,
   BodyParam,
   Event,
-  IntegrationOptions,
   PathParam,
   Post,
-  type StateMachineIntegrationOption,
   type StateMachineStartIntegrationResponse,
 } from '../../../../../../../main';
 import {
@@ -64,14 +62,12 @@ describe('State machine start integration', () => {
       action: 'Start',
       path: 'start',
     })
-    startWithResource(
-      @IntegrationOptions() { getResourceValue }: StateMachineIntegrationOption
-    ): StateMachineStartIntegrationResponse {
+    startWithResource(): StateMachineStartIntegrationResponse {
       return {
         input: {
           name: 'test',
         },
-        stateMachineArn: getResourceValue('testing::test', 'arn'),
+        stateMachineArn: Refs.resourceValue('testing::test', 'arn'),
       };
     }
 
@@ -103,7 +99,7 @@ describe('State machine start integration', () => {
       type: 'AWS',
       request_templates: {
         'application/json':
-          '{"input": "{ #set($comma = "") $comma\\"name\\": \\"$util.escapeJavaScript(\'test\')\\" #set($comma = ",") }","stateMachineArn": "arn"}',
+          '{"input": "{ #set($comma = "") $comma\\"name\\": \\"$util.escapeJavaScript($util.escapeJavaScript(\'test\').replaceAll("\\\\\'", "\'")).replaceAll("\\\\\'", "\'")\\" #set($comma = ",") }","stateMachineArn": "arn"}',
       },
       uri: 'arn:aws:apigateway:${aws_api_gateway_rest_api.testing-api-api.region}:states:action/StartExecution',
     });
@@ -164,7 +160,6 @@ describe('State machine start integration', () => {
       'startWithResource'
     );
 
-    await lafkenResource.resolve();
     const synthesized = Testing.synth(stack);
 
     expect(synthesized).toHaveResourceWithProperties(ApiGatewayIntegration, {
@@ -172,7 +167,7 @@ describe('State machine start integration', () => {
       type: 'AWS',
       request_templates: {
         'application/json':
-          '{"input": "{ #set($comma = "") $comma\\"name\\": \\"$util.escapeJavaScript(\'test\')\\" #set($comma = ",") }","stateMachineArn": "${aws_sfn_state_machine.test.arn}"}',
+          '{"input": "{ #set($comma = "") $comma\\"name\\": \\"$util.escapeJavaScript($util.escapeJavaScript(\'test\').replaceAll("\\\\\'", "\'")).replaceAll("\\\\\'", "\'")\\" #set($comma = ",") }","stateMachineArn": "${aws_sfn_state_machine.test.arn}"}',
       },
     });
   });
@@ -189,7 +184,7 @@ describe('State machine start integration', () => {
       type: 'AWS',
       request_templates: {
         'application/json':
-          '{"input": "{ #set($comma = "") $comma\\"foo\\": \\"$util.escapeJavaScript($input.path(\'$.foo\'))\\" #set($comma = ",")$comma\\"ids\\": $input.json(\'$.ids\') #set($comma = ",") }","stateMachineArn": "$input.params().path.get(\'name\')"}',
+          '{"input": "{ #set($comma = "") $comma\\"foo\\": \\"$util.escapeJavaScript($util.escapeJavaScript($input.path(\'$.foo\')).replaceAll("\\\\\'", "\'")).replaceAll("\\\\\'", "\'")\\" #set($comma = ",")$comma\\"ids\\": $input.json(\'$.ids\') #set($comma = ",") }","stateMachineArn": "$input.params().path.get(\'name\')"}',
       },
     });
   });

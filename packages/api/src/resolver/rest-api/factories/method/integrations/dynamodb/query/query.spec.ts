@@ -4,18 +4,16 @@ import { ApiGatewayMethodResponse } from '@cdktn/provider-aws/lib/api-gateway-me
 import { DynamodbTable } from '@cdktn/provider-aws/lib/dynamodb-table';
 import { IamRole } from '@cdktn/provider-aws/lib/iam-role';
 import { IamRolePolicy } from '@cdktn/provider-aws/lib/iam-role-policy';
-import { enableBuildEnvVariable } from '@lafken/common';
+import { enableBuildEnvVariable, Refs } from '@lafken/common';
 import { lafkenResource } from '@lafken/resolver';
 import { Testing } from 'cdktn';
 import { describe, expect, it } from 'vitest';
 import {
   Api,
   ApiRequest,
-  type DynamoIntegrationOption,
   type DynamoQueryIntegrationResponse,
   Event,
   Get,
-  IntegrationOptions,
   PathParam,
   QueryParam,
 } from '../../../../../../../main';
@@ -58,14 +56,12 @@ describe('Dynamo query integration', () => {
       integration: 'dynamodb',
       action: 'Query',
     })
-    queryWithResource(
-      @IntegrationOptions() { getResourceValue }: DynamoIntegrationOption
-    ): DynamoQueryIntegrationResponse {
+    queryWithResource(): DynamoQueryIntegrationResponse {
       return {
         partitionKey: {
           name: 'foo',
         },
-        tableName: getResourceValue('dynamo::test', 'id'),
+        tableName: Refs.resourceValue('dynamo::test', 'id'),
       };
     }
 
@@ -172,7 +168,7 @@ describe('Dynamo query integration', () => {
       integration_http_method: 'POST',
       type: 'AWS',
       request_templates: {
-        'application/json': `{"TableName": "test","KeyConditionExpression": "#name = :partitionKey and #age = :sortKey","ExpressionAttributeValues": { #set($comma = "") $comma":partitionKey": { "S": "$input.params().path.get('id')" } #set($comma = ",")$comma":sortKey": { "N": "#if($input.params('age').matches("^[0-9]+$")) $input.params('age') #else "$input.params('age')" #end" } #set($comma = ",") },"ExpressionAttributeNames": { #set($comma = "") $comma"#name": "name" #set($comma = ",")$comma"#age": "age" #set($comma = ",") }}`,
+        'application/json': `{"TableName": "test","KeyConditionExpression": "#name = :partitionKey and #age = :sortKey","ExpressionAttributeValues": { #set($comma = "") $comma":partitionKey": { "S": "$util.escapeJavaScript($input.params().path.get('id')).replaceAll("\\\\'", "'")" } #set($comma = ",")$comma":sortKey": { "N": "#if($input.params('age').matches("^[0-9]+$")) $input.params('age') #else "$input.params('age')" #end" } #set($comma = ",") },"ExpressionAttributeNames": { #set($comma = "") $comma"#name": "name" #set($comma = ",")$comma"#age": "age" #set($comma = ",") }}`,
       },
     });
   });

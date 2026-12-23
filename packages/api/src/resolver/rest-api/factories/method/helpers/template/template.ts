@@ -76,7 +76,7 @@ export class TemplateHelper {
           field.source !== property.source
         ) {
           Annotations.of(this.scope).addWarning(
-            `The field ${field.name} should not have a subfield(${property.name}) with a different source`
+            `Field "${field.name}" has source "${field.source}" but its subfield "${property.name}" uses "${property.source}". Subfields should share the parent source.`
           );
         }
 
@@ -263,7 +263,20 @@ export class TemplateHelper {
     return resolver.value;
   }
 
+  escapeJsonString(value: string) {
+    return `$util.escapeJavaScript(${value}).replaceAll("\\\\'", "'")`;
+  }
+
+  escapeStringParser = (value: string, type: FieldTypes) => {
+    const reference = value.slice(1, -1);
+    return type === 'String' && reference.startsWith('$')
+      ? `"${this.escapeJsonString(reference)}"`
+      : value;
+  };
+
   scapeJavascriptValue(value: string, type: FieldTypes) {
-    return type === 'String' ? `$util.escapeJavaScript(${value})` : value;
+    return type === 'String'
+      ? this.escapeJsonString(this.escapeJsonString(value))
+      : value;
   }
 }

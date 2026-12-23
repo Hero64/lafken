@@ -20,11 +20,11 @@ export class BucketBaseIntegration implements Integration {
   constructor(protected props: BucketIntegrationBaseProps) {}
 
   async create() {
-    const { apiGatewayMethod, restApi, httpMethod } = this.props;
+    const { apiGatewayMethod, restApi, httpMethod, routeId } = this.props;
 
     const compute = await this.compute();
 
-    const integration = new LafkenIntegration(restApi, `${compute.name}-integration`, {
+    const integration = new LafkenIntegration(restApi, `${routeId}-integration`, {
       httpMethod: apiGatewayMethod.httpMethod,
       resourceId: apiGatewayMethod.resourceId,
       restApiId: restApi.id,
@@ -40,15 +40,9 @@ export class BucketBaseIntegration implements Integration {
       apiGatewayMethod,
       integration,
       compute.responseHandlers,
-      compute.name
+      compute.name,
+      this.props.cors
     );
-
-    if (compute.resolveResource.hasUnresolved()) {
-      integration.onResolve(async () => {
-        const uri = await compute.rebuildUri();
-        integration.addOverride('uri', uri);
-      });
-    }
 
     return integration;
   }
@@ -61,7 +55,8 @@ export class BucketBaseIntegration implements Integration {
     const { operationResponses, integrationResponses } =
       restApi.responseFactory.buildResponseFragments(
         compute.responseHandlers,
-        compute.name
+        compute.name,
+        this.props.cors
       );
 
     const integration = toXAmazonIntegration(
@@ -74,12 +69,6 @@ export class BucketBaseIntegration implements Integration {
       },
       integrationResponses
     );
-
-    if (compute.resolveResource.hasUnresolved()) {
-      restApi.openapiFactory.addDeferred(async () => {
-        integration.uri = await compute.rebuildUri();
-      });
-    }
 
     return { integration, responses: operationResponses };
   }
@@ -99,16 +88,15 @@ export class BucketBaseIntegration implements Integration {
     } = this.props;
 
     if ((paramHelper.paramsBySource.body || []).length > 0) {
-      throw new Error('bucket integration does not support body params');
+      throw new Error(
+        `S3 integration "${handler.name}" does not accept body fields. Use path or query fields instead.`
+      );
     }
 
     const resource: InitializedClass<BucketIntegrationResponse> = new classResource();
 
-    const { options, resolveResource } =
-      integrationHelper.generateIntegrationOptions(restApi);
     const integrationResponse: BucketIntegrationResponse = await resource[handler.name](
-      proxyHelper.createEvent(),
-      options
+      proxyHelper.createEvent()
     );
 
     const name = `${resourceMetadata.name}-${handler.name}`;
@@ -132,28 +120,15 @@ export class BucketBaseIntegration implements Integration {
       'method.response.header.Content-Type': 'integration.response.header.Content-Type',
     };
 
-    const rebuildUri = async () => {
-      const rebuilt: BucketIntegrationResponse = await resource[handler.name](
-        proxyHelper.createEvent(),
-        options
-      );
-      if (resolveResource.hasUnresolved()) {
-        throw new Error(`unresolved dependencies in ${handler.name} integration`);
-      }
-      return this.getUri(rebuilt);
-    };
-
     return {
       name,
       role,
-      resolveResource,
       uri,
       requestParameters,
       responseHandlers: integrationHelper.generateResponseTemplate(
         responses,
         responseTemplateHelper
       ),
-      rebuildUri,
     };
   }
 
@@ -198,7 +173,9 @@ export class BucketBaseIntegration implements Integration {
 
         const eventField = paramHelper.pathParams[segment.value];
         if (!eventField) {
-          throw new Error(`The value for the path ${segment.value} does not exist.`);
+          throw new Error(
+            `Path segment "${segment.value}" has no matching @PathParam field in the payload class. Declare a field with that name or remove the segment.`
+          );
         }
 
         requestParameters[`integration.request.path.${paramName}`] =

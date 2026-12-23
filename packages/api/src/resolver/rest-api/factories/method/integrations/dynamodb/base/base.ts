@@ -21,11 +21,11 @@ export class DynamoBaseIntegration<T> implements Integration {
   constructor(protected props: DynamoIntegrationBaseProps<T>) {}
 
   public async create() {
-    const { restApi, apiGatewayMethod } = this.props;
+    const { restApi, apiGatewayMethod, routeId } = this.props;
 
     const compute = await this.compute();
 
-    const integration = new LafkenIntegration(restApi, `${compute.name}-integration`, {
+    const integration = new LafkenIntegration(restApi, `${routeId}-integration`, {
       httpMethod: apiGatewayMethod.httpMethod,
       resourceId: apiGatewayMethod.resourceId,
       restApiId: restApi.id,
@@ -40,20 +40,12 @@ export class DynamoBaseIntegration<T> implements Integration {
       dependsOn: [apiGatewayMethod],
     });
 
-    if (compute.resolveResource.hasUnresolved()) {
-      integration.onResolve(async () => {
-        integration.addOverride(
-          'requestTemplates.application/json',
-          await compute.rebuildTemplate()
-        );
-      });
-    }
-
     restApi.responseFactory.createResponses(
       apiGatewayMethod,
       integration,
       compute.responseHandlers,
-      compute.name
+      compute.name,
+      this.props.cors
     );
 
     return integration;
@@ -67,7 +59,8 @@ export class DynamoBaseIntegration<T> implements Integration {
     const { operationResponses, integrationResponses } =
       restApi.responseFactory.buildResponseFragments(
         compute.responseHandlers,
-        compute.name
+        compute.name,
+        this.props.cors
       );
 
     const integration = toXAmazonIntegration(
@@ -83,14 +76,6 @@ export class DynamoBaseIntegration<T> implements Integration {
       },
       integrationResponses
     );
-
-    if (compute.resolveResource.hasUnresolved()) {
-      restApi.openapiFactory.addDeferred(async () => {
-        integration.requestTemplates = {
-          'application/json': await compute.rebuildTemplate(),
-        };
-      });
-    }
 
     return { integration, responses: operationResponses };
   }
@@ -108,8 +93,7 @@ export class DynamoBaseIntegration<T> implements Integration {
       createTemplate,
     } = this.props;
 
-    const { integrationResponse, resolveResource } =
-      await this.callIntegrationMethod<T>();
+    const integrationResponse = await this.callIntegrationMethod<T>();
     const name = `${resourceMetadata.name}-${handler.name}`;
     const role = integrationHelper.createRole({
       name,
@@ -118,46 +102,24 @@ export class DynamoBaseIntegration<T> implements Integration {
       additionalServices: handler.additionalServices,
     });
 
-    const rebuildTemplate = async () => {
-      const rebuilt = await this.callIntegrationMethod<T>();
-      if (rebuilt.resolveResource.hasUnresolved()) {
-        throw new Error(`unresolved dependencies in ${handler.name} integration`);
-      }
-      return createTemplate(rebuilt.integrationResponse);
-    };
-
     return {
       name,
       role,
-      resolveResource,
       uri: this.getUri(action),
-      requestTemplate: resolveResource.hasUnresolved()
-        ? ''
-        : createTemplate(integrationResponse),
+      requestTemplate: createTemplate(integrationResponse),
       responseHandlers: integrationHelper.generateResponseTemplate(
         responseHelper.handlerResponse,
         responseTemplateHelper
       ),
-      rebuildTemplate,
     };
   }
 
   protected async callIntegrationMethod<R>() {
-    const { classResource, handler, proxyHelper, integrationHelper } = this.props;
+    const { classResource, handler, proxyHelper } = this.props;
 
     const resource: InitializedClass<R> = new classResource();
-    const { options, resolveResource } = integrationHelper.generateIntegrationOptions(
-      this.props.restApi
-    );
-    const integrationResponse = await resource[handler.name](
-      proxyHelper.createEvent(),
-      options
-    );
 
-    return {
-      integrationResponse,
-      resolveResource,
-    };
+    return resource[handler.name](proxyHelper.createEvent());
   }
 
   private getUri(action: string) {
@@ -167,7 +129,9 @@ export class DynamoBaseIntegration<T> implements Integration {
 
   protected marshallField(template: string, type: FieldTypes) {
     if (type === 'Any') {
-      throw new Error('It is not possible to identify the type');
+      throw new Error(
+        `Cannot infer the DynamoDB attribute type for "${template}". Declare the field with a concrete type instead of 'Any'.`
+      );
     }
     return `{ "${mapDynamoType[type]}": ${template} }`;
   }
@@ -201,7 +165,9 @@ export class DynamoBaseIntegration<T> implements Integration {
       templateOptions: {
         propertyWrapper: (template, param) => this.marshallField(template, param.type),
         valueParser: (value, type) => {
-          return type !== 'Number' ? value : `"${value}"`;
+          return type === 'Number'
+            ? `"${value}"`
+            : templateHelper.escapeStringParser(value, type);
         },
       },
     });

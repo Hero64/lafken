@@ -18,8 +18,10 @@ import {
   type RestApiProps,
   type Stage,
 } from '../../resolver.types';
+import { moveFromLegacyId } from '../../utils/legacy-id.utils';
 import { AuthorizerFactory } from '../factories/authorizer/authorizer';
 import { DocsFactory } from '../factories/docs/docs.factories';
+import { CorsHelper } from '../factories/method/helpers/cors/cors';
 import { MethodFactory } from '../factories/method/method';
 import type { CreateMethodProps } from '../factories/method/method.types';
 import { ModelFactory } from '../factories/model/model';
@@ -41,6 +43,7 @@ export interface CreateMethodSettingsProps {
   stage: ApiGatewayStage;
   stageName: string;
   methodName: string;
+  routeId: string;
   methodPath: string;
   settings: MethodSettings;
 }
@@ -71,6 +74,7 @@ export function RestApiBase<TBase extends Constructor>(Base: TBase) {
     public openapiFactory!: OpenApiFactory;
     public vpcIds: string[];
     public stages: ApiGatewayStage[] = [];
+    public gatewayResponses: ApiGatewayGatewayResponse[] = [];
     public openApiRegion?: DataAwsRegion;
 
     public initialize(props: BaseApiProps & Pick<RestApiProps, 'definition'>) {
@@ -92,7 +96,7 @@ export function RestApiBase<TBase extends Constructor>(Base: TBase) {
       );
       this.modelFactory = new ModelFactory(restApi);
       this.docsFactory = new DocsFactory(restApi);
-      this.responseFactory = new ResponseFactory(restApi);
+      this.responseFactory = new ResponseFactory(restApi, props.responseHeaders);
       this.methodFactory = new MethodFactory(restApi);
       this.addApiGatewayResponse();
       this.addDocs();
@@ -241,6 +245,8 @@ export function RestApiBase<TBase extends Constructor>(Base: TBase) {
         ...this.modelFactory.resources,
         ...this.responseFactory.resources,
         ...this.docsFactory.resources,
+        // Only live once part of a deployed snapshot, so the deployment waits.
+        ...this.gatewayResponses,
       ];
 
       const version = this.docsFactory.createVersion();
@@ -302,7 +308,7 @@ export function RestApiBase<TBase extends Constructor>(Base: TBase) {
       for (const { methodName, methodPath, stageName } of this.methodFactory.settings) {
         if (stageName && !stageNames.has(stageName)) {
           throw new Error(
-            `method settings for "${methodName}" reference stage "${stageName}" but that stage is not configured in the "${apiProps.name}" API`
+            `Method settings for "${methodName}" reference stage "${stageName}", which is not configured in the "${apiProps.name}" API.`
           );
         }
 
@@ -327,27 +333,27 @@ export function RestApiBase<TBase extends Constructor>(Base: TBase) {
           stage,
           stageName,
           methodName: 'all-methods',
+          routeId: 'all-methods',
           methodPath: allMethodsPath,
           settings: stageSettings,
         });
       }
 
-      for (const { methodName, methodPath, settings, stageName: scopedStage } of this
-        .methodFactory.settings) {
+      for (const { stageName: scopedStage, ...entry } of this.methodFactory.settings) {
         if (scopedStage && scopedStage !== stageName) {
           continue;
         }
 
-        this.createMethodSettings({ stage, stageName, methodName, methodPath, settings });
+        this.createMethodSettings({ stage, stageName, ...entry });
       }
     }
 
     public createMethodSettings(props: CreateMethodSettingsProps) {
-      const { stage, stageName, methodName, methodPath, settings } = props;
+      const { stage, stageName, methodName, routeId, methodPath, settings } = props;
 
-      return new ApiGatewayMethodSettings(
+      const methodSettings = new ApiGatewayMethodSettings(
         restApi,
-        `${apiProps.name}-${stageName}-${methodName}-method-settings`,
+        `${apiProps.name}-${stageName}-${routeId}-method-settings`,
         {
           restApiId: restApi.id,
           stageName,
@@ -356,6 +362,12 @@ export function RestApiBase<TBase extends Constructor>(Base: TBase) {
           dependsOn: [stage],
         }
       );
+      moveFromLegacyId(
+        methodSettings,
+        `${apiProps.name}-${stageName}-${methodName}-method-settings`
+      );
+
+      return methodSettings;
     }
 
     public createStage(
@@ -405,23 +417,44 @@ export function RestApiBase<TBase extends Constructor>(Base: TBase) {
 
     public addApiGatewayResponse() {
       const { defaultResponses = {} } = apiProps;
-      for (const responseKey in defaultResponses) {
-        const key = responseKey as ApiDefaultResponseType;
+      const corsHelper = new CorsHelper();
+      const responseHeaders = {
+        ...this.responseFactory.gatewayResponseHeaders,
+        ...(corsHelper.isEnabled(apiProps.cors)
+          ? corsHelper.buildGatewayResponseHeaders(apiProps.cors)
+          : {}),
+      };
+      const hasHeaders = Object.keys(responseHeaders).length > 0;
+
+      const keys = new Set(Object.keys(defaultResponses) as ApiDefaultResponseType[]);
+      if (hasHeaders) {
+        // Emitted before the integration runs, so they never pass through the
+        // method response mappings that carry the CORS and static headers.
+        // These two catch every type the user did not override.
+        keys.add('default4xx');
+        keys.add('default5xx');
+      }
+
+      for (const key of keys) {
         const response = defaultResponses[key];
-        if (!response) {
+        if (!response && !hasHeaders) {
           continue;
         }
 
         const isCustomResponse = response instanceof ApiGatewayResponse;
-        const statusCode = isCustomResponse
-          ? response.statusCode
-          : apiResponseStatusCode[key];
         const template = isCustomResponse ? response.template : response;
+        const statusCode = response
+          ? isCustomResponse
+            ? response.statusCode
+            : apiResponseStatusCode[key]
+          : undefined;
+
         const gatewayResponse = {
           statusCode: statusCode?.toString(),
-          responseTemplates: {
-            'application/json': JSON.stringify(template),
-          },
+          responseTemplates: template
+            ? { 'application/json': JSON.stringify(template) }
+            : undefined,
+          responseParameters: hasHeaders ? responseHeaders : undefined,
         };
 
         if (this.openapiFactory.isEnabled) {
@@ -429,12 +462,14 @@ export function RestApiBase<TBase extends Constructor>(Base: TBase) {
           continue;
         }
 
-        new ApiGatewayGatewayResponse(restApi, `${apiProps.name}-${responseKey}`, {
-          restApiId: restApi.id,
-          responseType: apiResponseName[key],
-          ...gatewayResponse,
-          dependsOn: [restApi],
-        });
+        this.gatewayResponses.push(
+          new ApiGatewayGatewayResponse(restApi, `${apiProps.name}-${key}`, {
+            restApiId: restApi.id,
+            responseType: apiResponseName[key],
+            ...gatewayResponse,
+            dependsOn: [restApi],
+          })
+        );
       }
     }
   }

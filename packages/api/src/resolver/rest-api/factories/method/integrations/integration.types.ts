@@ -3,7 +3,7 @@ import type { ApiGatewayMethod } from '@cdktn/provider-aws/lib/api-gateway-metho
 import type { ClassResource } from '@lafken/common';
 import type { Construct } from 'constructs';
 import type { ApiLambdaMetadata, ApiResourceMetadata } from '../../../../../main';
-import type { RestApi } from '../../../../resolver.types';
+import type { CorsOptions, RestApi } from '../../../../resolver.types';
 import type { ResponseObject, XAmazonIntegration } from '../../openapi/openapi.types';
 import type { IntegrationHelper } from '../helpers/integration/integration';
 import type { ParamHelper } from '../helpers/param/param';
@@ -37,7 +37,10 @@ export interface OpenApiIntegrationResult {
  * exists in openapi mode, so it is omitted; the route method comes from
  * `handler.method`.
  */
-export type OpenApiIntegrationProps = Omit<IntegrationProps, 'apiGatewayMethod'>;
+export type OpenApiIntegrationProps = Omit<
+  IntegrationProps,
+  'apiGatewayMethod' | 'routeId'
+>;
 
 export interface IntegrationProps {
   scope: Construct;
@@ -49,14 +52,13 @@ export interface IntegrationProps {
   integrationHelper: IntegrationHelper;
   responseTemplateHelper: ResponseTemplateHelper;
   apiGatewayMethod: ApiGatewayMethod;
+  routeId: string;
   resourceMetadata: ApiResourceMetadata;
   proxyHelper: ProxyHelper;
   classResource: ClassResource;
+  cors?: CorsOptions;
 }
 
-export type InitializedClass<R> = Record<
-  string,
-  (event: Record<string, any>, context: any) => R
->;
+export type InitializedClass<R> = Record<string, (event: Record<string, any>) => R>;
 
 export const JSON_TYPE = 'application/json';

@@ -14,11 +14,11 @@ export class PutRecordIntegration implements Integration {
   constructor(protected props: IntegrationProps) {}
 
   async create() {
-    const { restApi, apiGatewayMethod } = this.props;
+    const { restApi, apiGatewayMethod, routeId } = this.props;
 
     const compute = await this.compute();
 
-    const integration = new LafkenIntegration(restApi, `${compute.name}-integration`, {
+    const integration = new LafkenIntegration(restApi, `${routeId}-integration`, {
       httpMethod: apiGatewayMethod.httpMethod,
       resourceId: apiGatewayMethod.resourceId,
       restApiId: restApi.id,
@@ -36,20 +36,12 @@ export class PutRecordIntegration implements Integration {
       },
     });
 
-    if (compute.resolveResource.hasUnresolved()) {
-      integration.onResolve(async () => {
-        integration.addOverride(
-          'request_templates.application/json',
-          await compute.rebuildTemplate()
-        );
-      });
-    }
-
     restApi.responseFactory.createResponses(
       apiGatewayMethod,
       integration,
       compute.responseHandlers,
-      compute.name
+      compute.name,
+      this.props.cors
     );
 
     return integration;
@@ -63,7 +55,8 @@ export class PutRecordIntegration implements Integration {
     const { operationResponses, integrationResponses } =
       restApi.responseFactory.buildResponseFragments(
         compute.responseHandlers,
-        compute.name
+        compute.name,
+        this.props.cors
       );
 
     const integration = toXAmazonIntegration(
@@ -83,14 +76,6 @@ export class PutRecordIntegration implements Integration {
       integrationResponses
     );
 
-    if (compute.resolveResource.hasUnresolved()) {
-      restApi.openapiFactory.addDeferred(async () => {
-        integration.requestTemplates = {
-          'application/json': await compute.rebuildTemplate(),
-        };
-      });
-    }
-
     return { integration, responses: operationResponses };
   }
 
@@ -106,16 +91,11 @@ export class PutRecordIntegration implements Integration {
       responseTemplateHelper,
     } = this.props;
 
-    const { options, resolveResource } =
-      integrationHelper.generateIntegrationOptions(restApi);
     const name = `${resourceMetadata.name}-${handler.name}`;
 
     const resource: InitializedClass<KinesisPutRecordIntegrationResponse> =
       new classResource();
-    const integrationResponse = await resource[handler.name](
-      proxyHelper.createEvent(),
-      options
-    );
+    const integrationResponse = await resource[handler.name](proxyHelper.createEvent());
 
     const role = integrationHelper.createRole({
       name,
@@ -127,26 +107,14 @@ export class PutRecordIntegration implements Integration {
       additionalServices: handler.additionalServices,
     });
 
-    const rebuildTemplate = async () => {
-      const rebuilt = await resource[handler.name](proxyHelper.createEvent(), options);
-      if (resolveResource.hasUnresolved()) {
-        throw new Error(`unresolved dependencies in ${handler.name} integration`);
-      }
-      return this.createTemplate(rebuilt);
-    };
-
     return {
       name,
       role,
-      resolveResource,
-      requestTemplate: resolveResource.hasUnresolved()
-        ? ''
-        : this.createTemplate(integrationResponse),
+      requestTemplate: this.createTemplate(integrationResponse),
       responseHandlers: integrationHelper.generateResponseTemplate(
         responseHelper.handlerResponse,
         responseTemplateHelper
       ),
-      rebuildTemplate,
     };
   }
 
@@ -178,7 +146,9 @@ export class PutRecordIntegration implements Integration {
       return `$util.base64Encode($input.json('$.${dataResolver.path}'))`;
     }
 
-    throw new Error('Kinesis data only supports body source parameters');
+    throw new Error(
+      `Kinesis PutRecord data field "${dataResolver.path}" must have source 'body'; received "${dataResolver.field.source}".`
+    );
   }
 
   private resolvePartitionKey(partitionKey: any): string {

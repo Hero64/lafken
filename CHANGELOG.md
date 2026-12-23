@@ -1,3 +1,45 @@
+## 0.16.2
+
+### Patch Changes
+
+- Derive API Gateway construct ids from the route instead of the handler name and path parameter names, so renaming a path parameter, a handler or an `@Api` class no longer fails the next deploy with `409 ConflictException`; existing resources are migrated through `moved` blocks
+- Throw a clear error when two handlers define the same route or when sibling path parameters use different names at the same level
+- Fix the CORS `OPTIONS` integration response sometimes failing with `No method response exists for method` or `Invalid Integration identifier`
+- Emit `*,Authorization` for `cors.allowHeaders: true`, since `*` never covers `Authorization` and preflights of authorized requests failed, and reject it when combined with `allowCredentials`
+- Omit `Access-Control-Allow-Headers` when `cors.allowHeaders` is `false` instead of emitting an empty value
+- Validate `cors.allowOrigins` at synth time, rejecting values with a path, a trailing slash, a missing scheme or a single quote
+- Throw when a DynamoDB `update` has no values instead of sending an empty `UpdateExpression`, and allow combining `set`, `replace` and `remove` in a single update
+- Improve the error and annotation messages across packages so they state what failed, where and how to fix it
+
+## 0.16.1
+
+### Patch Changes
+
+- Add deferred resource reference verification
+
+## 0.16.0
+
+### Minor Changes
+
+- Add `@lafken/pubsub`, a package for defining AppSync Events channels and publish/subscribe handlers with decorators, including channel authorization
+- Add the `Refs` namespace to `@lafken/common` (`resourceValue`, `ssmValue`, `accountId`, `callerArn`, `region`, `partition`, `dnsSuffix`, `fn`, `token`) for cross-resource references, callable directly anywhere a resource or lambda config value is expected (breaking: replaces the `@IntegrationOptions()`/`getResourceValue` callback parameter, which is removed along with its per-integration option types such as `BucketIntegrationOption`)
+
+## 0.15.1
+
+### Minor Changes
+
+- Add the CORS headers to the actual method responses and to the gateway responses, not only to the `OPTIONS` preflight, so a rejected request reports its status code instead of surfacing as a CORS failure
+- Send `Vary: Origin` whenever the allowed origin is not `*`, so caches do not serve one origin's response to another
+- Make `cors.allowOrigins: false` disable CORS (breaking: it used to emit `Access-Control-Allow-Origin: 'null'`, which grants access to null-origin contexts instead of denying it)
+- Accept a single origin in `cors.allowOrigins` (breaking: `RegExp` and `string[]` were part of the type but never worked — a `RegExp` and an empty list silently fell back to `*`, and only the first entry of a list was ever used)
+
+### Patch Changes
+
+- Reject `cors.allowOrigins: '*'` combined with `allowCredentials`, a pair browsers refuse outright
+- Apply the CORS preflight configuration in `openapi` definition mode, which ignored part of it
+- Create a single `OPTIONS` preflight per path instead of one per method, which made a path served by several HTTP methods fail to deploy with `Method already exists for this resource`
+- Deploy the API only once its gateway responses exist, so their headers reach the stage on the first apply instead of the next one
+
 ## 0.15.0
 
 ### Minor Changes
@@ -210,39 +252,33 @@
 
   - Fix support for returning primitive response values
 
-  ***
-
+  ---
   - Add support for extending table functionality
   - Rename `Model` decorator to `Table`
   - Add ORM validations
 
   - Export repository function type
 
-  ***
-
+  ---
   - Add support for extending bucket functionality
 
   - Export repository function type
 
-  ***
-
+  ---
   - Add support for using a service ARN
 
   - Fix service execution output
   - Fix lambda existence validation
 
-  ***
-
+  ---
   - Fix empty asset creation
 
-  ***
-
+  ---
   - Remove callback support
 
   - Fix field handling
 
-  ***
-
+  ---
   - Update READMEs and JSDoc documentation
   - Add new examples
 
