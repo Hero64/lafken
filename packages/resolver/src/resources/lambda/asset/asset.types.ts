@@ -19,7 +19,7 @@ export interface AssetResource {
 
 export interface AssetFileMetadata
   extends Pick<ResourceMetadata, 'filename' | 'foldername' | 'bundler'> {
-  afterBuild?: (outputPath: string) => void;
+  afterBuild?: (outputPath: string) => void | Promise<void>;
 }
 
 export interface InitializeAssetProps {

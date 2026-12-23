@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
 import { cwd } from 'node:process';
 import { AssetType, TerraformAsset } from 'cdktn';
@@ -7,6 +7,7 @@ import { getAppContext, getModuleContext } from '../../../utils/context.utils';
 import { LafkenBuildPlugin } from '../build-plugin/build-plugin';
 import type {
   AddLambdaProps,
+  AssetFileMetadata,
   AssetProps,
   BuildAssetProps,
   InitializeAssetProps,
@@ -26,6 +27,8 @@ class LambdaAssets {
         resources: {},
         lambdas: [],
       };
+    } else {
+      this.mergeMetadata(this.lambdaAssets[prebuildPath].metadata, asset);
     }
 
     this.lambdaAssets[prebuildPath].resources[resource.className] = resource;
@@ -63,6 +66,32 @@ class LambdaAssets {
     }
   }
 
+  /**
+   * A file is bundled once, so what its other classes register has to be added to
+   * the metadata of the first one.
+   */
+  private mergeMetadata(metadata: AssetFileMetadata, next: AssetFileMetadata) {
+    const { afterBuild } = metadata;
+    if (next.afterBuild) {
+      metadata.afterBuild = async (outputPath) => {
+        await afterBuild?.(outputPath);
+        await next.afterBuild?.(outputPath);
+      };
+    }
+
+    if (next.bundler?.externalPackages) {
+      metadata.bundler = {
+        ...metadata.bundler,
+        externalPackages: [
+          ...new Set([
+            ...(metadata.bundler?.externalPackages ?? []),
+            ...next.bundler.externalPackages,
+          ]),
+        ],
+      };
+    }
+  }
+
   private async buildAsset(props: BuildAssetProps) {
     const { metadata, scope } = props;
 
@@ -71,6 +100,8 @@ class LambdaAssets {
     const lambdaAsset = this.lambdaAssets[prebuildPath];
     const outputPath = this.createOutputPath(prebuildPath);
 
+    // Files written by `afterBuild` in an earlier build must not reach this bundle
+    await rm(outputPath, { recursive: true, force: true });
     await mkdir(outputPath, {
       recursive: true,
     });
