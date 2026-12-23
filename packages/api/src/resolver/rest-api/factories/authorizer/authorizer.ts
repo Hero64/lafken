@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ApiGatewayApiKey } from '@cdktn/provider-aws/lib/api-gateway-api-key';
 import { ApiGatewayAuthorizer } from '@cdktn/provider-aws/lib/api-gateway-authorizer';
@@ -23,6 +23,7 @@ import type { TerraformResource } from 'cdktn';
 import {
   ApiAuthorizerType,
   AuthorizerReflectKeys,
+  type Method,
   type MethodAuthorizer,
   PERMISSION_DEFINITION_FILE,
 } from '../../../../main';
@@ -36,6 +37,7 @@ import type {
   AuthorizerFactoryProps,
   AuthPermissions,
   GetAuthorizerProps,
+  PathScopes,
 } from './authorizer.types';
 
 const API_KEY_SCHEME = 'api_key';
@@ -274,8 +276,7 @@ export class AuthorizerFactory {
           return;
         }
 
-        const content = JSON.stringify(authorizer.pathScopes);
-        await writeFile(join(outputPath, PERMISSION_DEFINITION_FILE), content);
+        await this.writePermissions(outputPath, authorizer.pathScopes);
       },
     });
 
@@ -334,6 +335,34 @@ export class AuthorizerFactory {
 
     this.authResources.push(authorizer);
     this.authorizerIds[metadata.name] = authorizer.id;
+  }
+
+  /**
+   * Adds the scopes to the permissions file of the bundle, which is shared by all
+   * the authorizers declared in the same source file.
+   */
+  private async writePermissions(outputPath: string, pathScopes: PathScopes) {
+    const filePath = join(outputPath, PERMISSION_DEFINITION_FILE);
+    let content: PathScopes = {};
+
+    try {
+      content = JSON.parse(await readFile(filePath, 'utf-8'));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error;
+      }
+    }
+
+    for (const [path, methods] of Object.entries(pathScopes)) {
+      content[path] ??= {};
+      for (const [method, scopes] of Object.entries(methods) as [Method, string[]][]) {
+        content[path][method] = [
+          ...new Set([...(content[path][method] ?? []), ...scopes]),
+        ];
+      }
+    }
+
+    await writeFile(filePath, JSON.stringify(content));
   }
 
   private createCognitoAuthorizer({ metadata }: AuthorizerDataCognito) {

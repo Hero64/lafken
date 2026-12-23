@@ -7,7 +7,7 @@ import {
 } from '@lafken/common';
 import type { APIGatewayRequestAuthorizerEvent } from 'aws-lambda';
 
-import type { Method } from '../api';
+import { Method } from '../api';
 import {
   ApiAuthorizerType,
   type ApiKeyAuthorizerProps,
@@ -140,14 +140,22 @@ export const AuthorizerHandler =
         accessRules = (JSON.parse(
           await readFile(join(__dirname, PERMISSION_DEFINITION_FILE), 'utf-8')
         ) || {}) as PermissionContent;
-      } catch {}
+      } catch (error) {
+        // The file only exists when some route declares scopes
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          throw error;
+        }
+      }
 
       const allowedGroups = accessRules[event.requestContext.resourcePath];
 
       const response: AuthorizerResponse = await originalValue.apply(this, [
         {
           ...event,
-          permissions: allowedGroups?.[event.httpMethod as unknown as Method] || [],
+          permissions:
+            allowedGroups?.[event.httpMethod as unknown as Method] ??
+            allowedGroups?.[Method.ANY] ??
+            [],
         },
       ]);
 

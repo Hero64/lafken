@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import fs from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import {
   enableBuildEnvVariable,
   getMetadataPrototypeByKey,
@@ -14,6 +14,8 @@ import {
   CustomAuthorizer,
 } from './authorizer';
 import { ApiAuthorizerType, AuthorizerReflectKeys } from './authorizer.types';
+
+vi.mock('node:fs/promises', () => ({ readFile: vi.fn() }));
 
 describe('Authorizers', () => {
   enableBuildEnvVariable();
@@ -70,7 +72,7 @@ describe('Authorizers', () => {
     });
 
     it('should get permissions in lambda execution', async () => {
-      vi.spyOn(fs, 'readFile').mockImplementation(() =>
+      vi.mocked(readFile).mockImplementation(() =>
         Promise.resolve(`{
         "/test": {
           "GET": ["foo", "bar"]
@@ -102,6 +104,52 @@ describe('Authorizers', () => {
           ],
         },
       });
+    });
+
+    const getPermissions = async (httpMethod: string) => {
+      let permissions: string[] | undefined;
+      class Handler {
+        @AuthorizerHandler()
+        test(e: any) {
+          permissions = e.permissions;
+          return { principalId: 'test', allow: true };
+        }
+      }
+
+      await (new Handler().test as any)({
+        httpMethod,
+        methodArn: 'test',
+        requestContext: { resourcePath: '/test' },
+      });
+
+      return permissions;
+    };
+
+    it('should use the ANY scopes unless the verb has its own entry', async () => {
+      vi.mocked(readFile).mockResolvedValue(
+        '{"/test": {"ANY": ["any"], "POST": ["post"]}}'
+      );
+
+      expect(await getPermissions('GET')).toStrictEqual(['any']);
+      expect(await getPermissions('POST')).toStrictEqual(['post']);
+    });
+
+    it('should get no permissions without a permissions file', async () => {
+      vi.mocked(readFile).mockRejectedValue(
+        Object.assign(new Error('missing'), { code: 'ENOENT' })
+      );
+
+      expect(await getPermissions('GET')).toStrictEqual([]);
+    });
+
+    it('should not hide other errors reading the permissions file', async () => {
+      vi.mocked(readFile).mockRejectedValue(
+        Object.assign(new Error('denied'), { code: 'EACCES' })
+      );
+      await expect(getPermissions('GET')).rejects.toThrow('denied');
+
+      vi.mocked(readFile).mockResolvedValue('{ corrupt');
+      await expect(getPermissions('GET')).rejects.toThrow(SyntaxError);
     });
   });
 });

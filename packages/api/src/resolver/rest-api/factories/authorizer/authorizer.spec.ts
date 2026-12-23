@@ -1,10 +1,13 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { ApiGatewayApiKey } from '@cdktn/provider-aws/lib/api-gateway-api-key';
 import { ApiGatewayAuthorizer } from '@cdktn/provider-aws/lib/api-gateway-authorizer';
 import { ApiGatewayUsagePlan } from '@cdktn/provider-aws/lib/api-gateway-usage-plan';
 import { ApiGatewayUsagePlanKey } from '@cdktn/provider-aws/lib/api-gateway-usage-plan-key';
 import { CognitoUserPool } from '@cdktn/provider-aws/lib/cognito-user-pool';
 import { enableBuildEnvVariable } from '@lafken/common';
-import { lafkenResource } from '@lafken/resolver';
+import { initLambdaAssetMetadata, lafkenResource } from '@lafken/resolver';
 import { Testing } from 'cdktn';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -20,6 +23,7 @@ vi.mock('@lafken/resolver', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@lafken/resolver')>();
   return {
     ...actual,
+    initLambdaAssetMetadata: vi.fn(),
     LambdaHandler: vi.fn().mockImplementation(function (this: any) {
       this.arn = 'test-function';
       this.invokeArn = 'invokeArn';
@@ -187,6 +191,53 @@ describe('authorizer factory', () => {
       filename: 'authorizer.spec.ts',
       foldername: __dirname,
       pathScopes: { '/': { GET: ['foo', 'bar'] } },
+    });
+  });
+
+  it('should merge the scopes of authorizers sharing an output folder', async () => {
+    @CustomAuthorizer({ name: 'first-auth' })
+    class FirstAuth {
+      @AuthorizerHandler()
+      handler() {}
+    }
+
+    @CustomAuthorizer({ name: 'second-auth' })
+    class SecondAuth {
+      @AuthorizerHandler()
+      handler() {}
+    }
+
+    const { restApi } = setupInternalTestingRestApi({
+      auth: { authorizers: [FirstAuth, SecondAuth] },
+    });
+    vi.mocked(initLambdaAssetMetadata).mockClear();
+
+    for (const [authorizerName, method] of [
+      ['first-auth', Method.GET],
+      ['second-auth', Method.POST],
+    ] as const) {
+      restApi.authorizerFactory.getAuthorizerProps({
+        fullPath: '/users',
+        method,
+        authorizer: { authorizerName, scopes: [authorizerName] },
+      });
+    }
+
+    const outputPath = await mkdtemp(join(tmpdir(), 'lafken-auth-'));
+    const callbacks = vi
+      .mocked(initLambdaAssetMetadata)
+      .mock.calls.map(([props]) => props.afterBuild);
+
+    // the last one runs twice: registering a class again must be harmless
+    for (const afterBuild of [...callbacks, callbacks[1]]) {
+      await afterBuild?.(outputPath);
+    }
+
+    const content = await readFile(join(outputPath, 'permissions.json'), 'utf-8');
+    await rm(outputPath, { recursive: true });
+
+    expect(JSON.parse(content)).toStrictEqual({
+      '/users': { GET: ['first-auth'], POST: ['second-auth'] },
     });
   });
 });
