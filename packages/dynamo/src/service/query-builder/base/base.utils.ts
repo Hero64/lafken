@@ -1,5 +1,3 @@
-import type { FilterResolverTypes } from './base.types';
-
 export interface ExpressionResolverResult {
   expression: string;
   attributeValues: Record<string, any>;
@@ -103,6 +101,52 @@ export const filterResolver = {
   },
 };
 
-export const notValueKeys = new Set<FilterResolverTypes>(['exist', 'notExist']);
+const filterKeys = new Set(Object.keys(filterResolver));
 
-export const filterKeys = new Set([...Object.keys(filterResolver)]);
+// What marshall stores as a single value instead of walking its properties
+const leafTypes = new Set([
+  'NumberValue',
+  'Set',
+  'Map',
+  'String',
+  'Number',
+  'Boolean',
+  'ArrayBuffer',
+  'Blob',
+  'Buffer',
+  'DataView',
+  'File',
+  'Int8Array',
+  'Uint8Array',
+  'Uint8ClampedArray',
+  'Int16Array',
+  'Uint16Array',
+  'Int32Array',
+  'Uint32Array',
+  'Float32Array',
+  'Float64Array',
+  'BigInt64Array',
+  'BigUint64Array',
+]);
+
+export function isNestedObject(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    !leafTypes.has(value.constructor?.name)
+  );
+}
+
+/**
+ * An object is an operator only when all of its keys are operators, so a nested attribute can
+ * be named like one (e.g. `in`) as long as it is not alone in its map.
+ */
+export const isOperatorFilter = (value: unknown): value is Record<string, unknown> => {
+  if (!isNestedObject(value)) {
+    return false;
+  }
+
+  const keys = Object.keys(value);
+  return keys.length > 0 && keys.every((key) => filterKeys.has(key));
+};

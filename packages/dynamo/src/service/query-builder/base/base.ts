@@ -9,7 +9,7 @@ import type {
   QueryBuilderProps,
   ResolveFilterProps,
 } from './base.types';
-import { filterKeys, filterResolver, notValueKeys } from './base.utils';
+import { filterResolver, isNestedObject, isOperatorFilter } from './base.utils';
 
 export class QueryBuilderBase<E extends ClassResource> {
   constructor(private options: QueryBuilderProps<E>) {}
@@ -17,6 +17,11 @@ export class QueryBuilderBase<E extends ClassResource> {
   protected attributeNames: Record<string, string> = {};
   protected attributeValues: Record<string, any> = {};
   protected expressionGroupCounter = 0;
+  /**
+   * Read builders set it to use undefined values as optional filters. It is off by default
+   * because dropping part of a write condition would let the write through.
+   */
+  protected omitUndefinedFilters = false;
 
   /**
    * Returns the DynamoDB client used to execute this query.
@@ -135,6 +140,7 @@ export class QueryBuilderBase<E extends ClassResource> {
             }
           }
 
+          this.validateNotEmpty(orExpressions, [...names, 'OR']);
           if (orExpressions.length > 0) {
             const joined = orExpressions.join(' or ');
             filterExpression.push(orExpressions.length > 1 ? `(${joined})` : joined);
@@ -152,6 +158,7 @@ export class QueryBuilderBase<E extends ClassResource> {
             }
           }
 
+          this.validateNotEmpty(andExpressions, [...names, 'AND']);
           if (andExpressions.length > 0) {
             filterExpression.push(andExpressions.join(' and '));
           }
@@ -159,40 +166,35 @@ export class QueryBuilderBase<E extends ClassResource> {
         }
         default: {
           const keyFilter = (filter as unknown as Filter<T>)[key as keyof T] as Filter<T>;
-          if (keyFilter === undefined) {
+          const currentKeyNames = [...names, key];
+          if (this.isUndefinedFilter(keyFilter, currentKeyNames)) {
             continue;
           }
-          const currentKeyNames = [...names, key];
           const keyName = currentKeyNames.join('.#');
-          const keyValue = this.getUniqueValueName(
-            `${currentKeyNames.join('_')}_${counter}`,
-            index
-          );
+          const valueName = `${currentKeyNames.join('_')}_${counter}`;
 
-          if (typeof keyFilter === 'object') {
-            const keys = Object.keys(keyFilter || {});
-            const filterResolver = keys.find((key) => filterKeys.has(key));
-
-            if (filterResolver) {
-              const filterValue = keyFilter[filterResolver as keyof Filter<T>];
-              if (
-                filterValue === undefined &&
-                !notValueKeys.has(filterResolver as FilterResolverTypes)
-              ) {
-                break;
+          if (isOperatorFilter(keyFilter)) {
+            for (const operator of Object.keys(keyFilter) as FilterResolverTypes[]) {
+              const filterValue = keyFilter[operator as keyof Filter<T>];
+              if (this.isUndefinedFilter(filterValue, currentKeyNames)) {
+                continue;
               }
 
-              const expression = this.resolveFilter({
-                expressionName: keyName,
-                keyName: key,
-                filterExpressionKey: filterResolver as FilterResolverTypes,
-                expressionValue: keyValue,
-                value: filterValue,
-              });
-
-              filterExpression.push(expression);
-              break;
+              filterExpression.push(
+                this.resolveFilter({
+                  expressionName: keyName,
+                  keyName: key,
+                  filterExpressionKey: operator,
+                  expressionValue: this.getUniqueValueName(valueName, index),
+                  value: filterValue,
+                })
+              );
             }
+            break;
+          }
+
+          // A Date has no properties to walk, so it would vanish instead of failing in marshall
+          if (isNestedObject(keyFilter) && !((keyFilter as unknown) instanceof Date)) {
             const expression = this.getFilterExpression(
               keyFilter,
               currentKeyNames,
@@ -208,7 +210,7 @@ export class QueryBuilderBase<E extends ClassResource> {
             expressionName: keyName,
             keyName: key,
             filterExpressionKey: 'equal',
-            expressionValue: keyValue,
+            expressionValue: this.getUniqueValueName(valueName, index),
             value: keyFilter,
           });
           filterExpression.push(expression);
@@ -217,7 +219,30 @@ export class QueryBuilderBase<E extends ClassResource> {
       index++;
     }
 
+    this.validateNotEmpty(filterExpression, names);
+
     return filterExpression.join(` ${union} `);
+  }
+
+  private isUndefinedFilter(value: unknown, names: string[]) {
+    if (
+      !this.omitUndefinedFilters &&
+      (value === undefined || (Array.isArray(value) && value.includes(undefined)))
+    ) {
+      throw new Error(
+        `Condition on "${names.join('.')}" has an undefined value. Provide a value or remove the attribute from the condition.`
+      );
+    }
+
+    return value === undefined;
+  }
+
+  private validateNotEmpty(expressions: string[], names: string[]) {
+    if (!this.omitUndefinedFilters && expressions.length === 0) {
+      throw new Error(
+        `${names.length > 0 ? `Condition on "${names.join('.')}"` : 'The condition'} is empty. Add at least one attribute or remove it.`
+      );
+    }
   }
 
   /**

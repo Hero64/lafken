@@ -445,6 +445,8 @@ filter: {
 }
 ```
 
+Undefined values are dropped from the `filter` of `findAll`, `findOne` and `scan`, so they can be used as optional filters. The `condition` of `update` and `upsert` throws instead, because ignoring part of a condition would let the write through.
+
 #### Find One
 
 Retrieve a single item matching a key condition:

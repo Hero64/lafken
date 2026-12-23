@@ -7,6 +7,7 @@ import type { ScanBuilderProps } from './scan.types';
 
 export class ScanBuilder<E extends ClassResource> extends QueryBuilderBase<E> {
   protected command: ScanCommandInput;
+  protected omitUndefinedFilters = true;
 
   constructor(protected queryOptions: ScanBuilderProps<E>) {
     super(queryOptions);
@@ -33,7 +34,7 @@ export class ScanBuilder<E extends ClassResource> extends QueryBuilderBase<E> {
 
     let filterExpression: string | undefined;
     if (filter) {
-      filterExpression = this.getFilterExpression(filter || {});
+      filterExpression = this.getFilterExpression(filter || {}) || undefined;
     }
 
     this.command = {

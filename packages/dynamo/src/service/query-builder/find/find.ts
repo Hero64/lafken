@@ -8,6 +8,7 @@ import type { FindBuilderProps } from './find.types';
 
 export class FindBuilder<E extends ClassResource> extends QueryBuilderBase<E> {
   protected command: QueryCommandInput;
+  protected omitUndefinedFilters = true;
 
   constructor(protected queryOptions: FindBuilderProps<E>) {
     super(queryOptions);
