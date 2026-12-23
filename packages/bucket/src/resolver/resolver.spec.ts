@@ -297,6 +297,29 @@ describe('bucket resolver', () => {
       });
     });
 
+    it('should let bucket options override the global config', async () => {
+      @BucketDecorator({ forceDestroy: false, tags: { own: 'true' } })
+      class TestBucket {}
+
+      const { stack } = setupTestingStack();
+      const resolver = new BucketResolver([TestBucket], {
+        forceDestroy: true,
+        versioned: true,
+        tags: { global: 'true' },
+      });
+
+      await resolver.beforeCreate(stack as unknown as AppModule);
+
+      const synthesized = Testing.synth(stack);
+      expect(synthesized).toHaveResourceWithProperties(S3Bucket, {
+        force_destroy: false,
+        tags: { own: 'true' },
+      });
+      expect(synthesized).toHaveResourceWithProperties(S3BucketVersioningA, {
+        versioning_configuration: { status: 'Enabled' },
+      });
+    });
+
     it('should create a bucket with extensible resource', async () => {
       @BucketDecorator()
       class TestBucket {}
