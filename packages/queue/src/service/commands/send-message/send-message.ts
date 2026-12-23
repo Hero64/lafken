@@ -12,7 +12,7 @@ export class SendMessage extends SendMessageBase {
     const command = new SendMessageCommand({
       QueueUrl: this.props.url,
       MessageBody: this.getBody(this.props.body),
-      MessageAttributes: this.getAttributes(this.props.body),
+      MessageAttributes: this.getAttributes(this.props.attributes),
       DelaySeconds: this.props.delay,
       MessageGroupId: this.props.groupId,
       MessageDeduplicationId: this.props.deduplicationId,

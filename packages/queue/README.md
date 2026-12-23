@@ -339,3 +339,17 @@ await QueueService.sendBatchMessage({
   ],
 });
 ```
+
+If SQS refuses any message, `sendBatchMessage` throws a `SendBatchError`. The other messages were already sent, so retry only those listed in `error.failed`, where `Id` is the index in `messages`:
+
+```typescript
+import { QueueService, SendBatchError } from '@lafken/queue/service';
+
+try {
+  await QueueService.sendBatchMessage({ url, messages });
+} catch (error) {
+  if (!(error instanceof SendBatchError)) throw error;
+
+  const refused = error.failed.map(({ Id }) => messages[Number(Id)]);
+}
+```

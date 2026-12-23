@@ -20,6 +20,7 @@ describe('SendMessage', () => {
     const props = {
       url: 'https://sqs.us-east-1.amazonaws.com/123456789012/my-queue',
       body: { foo: 'bar' },
+      attributes: { source: 'api', retries: 2 },
       delay: 10,
       groupId: 'group-1',
       deduplicationId: 'dedup-1',
@@ -40,10 +41,8 @@ describe('SendMessage', () => {
       QueueUrl: props.url,
       MessageBody: JSON.stringify(props.body),
       MessageAttributes: {
-        foo: {
-          DataType: 'String',
-          StringValue: 'bar',
-        },
+        source: { DataType: 'String', StringValue: 'api' },
+        retries: { DataType: 'Number', StringValue: '2' },
       },
       DelaySeconds: 10,
       MessageGroupId: 'group-1',
@@ -51,5 +50,20 @@ describe('SendMessage', () => {
     });
 
     expect(result).toEqual({ MessageId: '123' });
+  });
+
+  it.each([0, false, '', null])('Should send the falsy body %j', async (body) => {
+    await new SendMessage({ url: 'url', body }).exec();
+
+    const { input } = (client.send as Mock).mock.calls[0][0] as SendMessageCommand;
+    expect(input.MessageBody).toBe(JSON.stringify(body));
+    expect(input.MessageAttributes).toBeUndefined();
+  });
+
+  it('Should send no body when it is undefined', async () => {
+    await new SendMessage({ url: 'url' }).exec();
+
+    const { input } = (client.send as Mock).mock.calls[0][0] as SendMessageCommand;
+    expect(input.MessageBody).toBeUndefined();
   });
 });

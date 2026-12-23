@@ -81,4 +81,23 @@ describe('SendMessageBatch', () => {
       Successful: [{ Id: '0' }, { Id: '1' }],
     });
   });
+
+  it('Should throw with the entries that SQS refused', async () => {
+    const failed = [{ Id: '1', Code: 'InternalError', SenderFault: false }];
+    (client.send as Mock).mockResolvedValueOnce({
+      Successful: [{ Id: '0' }],
+      Failed: failed,
+    });
+
+    const sendMessageBatch = new SendMessageBatch({
+      url: 'url',
+      messages: [{ body: 'a' }, { body: 'b' }],
+    });
+
+    await expect(sendMessageBatch.exec()).rejects.toMatchObject({
+      name: 'SendBatchError',
+      message: 'SQS refused 1 batch message(s): 1 (InternalError)',
+      failed,
+    });
+  });
 });

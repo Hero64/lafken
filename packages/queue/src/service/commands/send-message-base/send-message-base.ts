@@ -20,7 +20,7 @@ export class SendMessageBase {
   }
 
   getBody(body?: any) {
-    if (!body) {
+    if (body === undefined) {
       return undefined;
     }
 
