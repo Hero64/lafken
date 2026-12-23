@@ -331,4 +331,69 @@ describe('UpdateBuilder', () => {
       expect(command.UpdateExpression).toMatch(/^SET .+ REMOVE #old$/);
     });
   });
+
+  describe('non-plain object values', () => {
+    const build = (inputProps: Record<string, unknown>) =>
+      new UpdateBuilder({
+        ...getBaseProps(),
+        inputProps: { keyCondition: { id: '123' }, ...inputProps },
+      }).getCommand();
+
+    it.each(['setValues', 'replaceValues'])(
+      'should keep Set and binary in %s',
+      (prop) => {
+        const command = build({
+          [prop]: { tags: new Set(['a']), file: new Uint8Array([1, 2]) },
+        });
+
+        expect(command.UpdateExpression).toMatch(
+          /^SET +#tags = :tags_1_0,#file = :file_1_0$/
+        );
+        expect(command.ExpressionAttributeValues).toEqual({
+          ':tags_1_0': { SS: ['a'] },
+          ':file_1_0': { B: new Uint8Array([1, 2]) },
+        });
+      }
+    );
+
+    it.each(['setValues', 'replaceValues'])('should fail for a Date in %s', (prop) => {
+      expect(() => build({ [prop]: { data: { createdAt: new Date() } } })).toThrow(
+        'Cannot store the Date in "createdAt"'
+      );
+    });
+
+    it.each([
+      [
+        'setValues',
+        'SET #address.#street = :address_street_2_0',
+        { ':address_street_2_0': { S: 'a' } },
+      ],
+      [
+        'replaceValues',
+        'SET #address = :address_1_0',
+        { ':address_1_0': { M: { street: { S: 'a' } } } },
+      ],
+    ])('should walk a nested class instance in %s', (prop, expression, values) => {
+      class Address {
+        street = 'a';
+        zip?: string = undefined;
+      }
+
+      const command = build({ [prop]: { address: new Address() } });
+
+      expect(command.UpdateExpression?.trim().replace(/ +/g, ' ')).toBe(expression);
+      expect(command.ExpressionAttributeValues).toEqual(values);
+    });
+
+    it('should strip undefined and keep null in nested plain objects', () => {
+      const nested = Object.assign(Object.create(null), { d: undefined, e: null });
+      const command = build({
+        replaceValues: { data: { a: undefined, b: null, c: nested } },
+      });
+
+      expect(command.ExpressionAttributeValues).toEqual({
+        ':data_1_0': { M: { b: { NULL: true }, c: { M: { e: { NULL: true } } } } },
+      });
+    });
+  });
 });

@@ -17,8 +17,43 @@ import type {
 import type { UpdateBuilderProps } from './update.types';
 import { updateResolver, updateResolverKeys } from './update.utils';
 
+// What marshall stores as a single value instead of walking its properties
+const leafTypes = new Set([
+  'NumberValue',
+  'Set',
+  'Map',
+  'String',
+  'Number',
+  'Boolean',
+  'ArrayBuffer',
+  'Blob',
+  'Buffer',
+  'DataView',
+  'File',
+  'Int8Array',
+  'Uint8Array',
+  'Uint8ClampedArray',
+  'Int16Array',
+  'Uint16Array',
+  'Int32Array',
+  'Uint32Array',
+  'Float32Array',
+  'Float64Array',
+  'BigInt64Array',
+  'BigUint64Array',
+]);
+
+function isNestedObject(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    !leafTypes.has(value.constructor?.name)
+  );
+}
+
 /**
- * Recursively removes undefined values from an object.
+ * Recursively removes undefined values from nested objects, class instances included.
  * This prevents DynamoDB expression errors when undefined values
  * are passed in setValues or replaceValues.
  */
@@ -26,7 +61,13 @@ function removeUndefinedValues<T extends Record<string, any>>(obj: T): T {
   const result = {} as Record<string, any>;
   for (const key in obj) {
     if (obj[key] !== undefined) {
-      if (typeof obj[key] === 'object' && obj[key] !== null && !Array.isArray(obj[key])) {
+      // marshall's error for a Date suggests an option that callers cannot set
+      if ((obj[key] as unknown) instanceof Date) {
+        throw new Error(
+          `Cannot store the Date in "${key}": convert it to a string or a number first`
+        );
+      }
+      if (isNestedObject(obj[key])) {
         result[key] = removeUndefinedValues(obj[key]);
       } else {
         result[key] = obj[key];
@@ -144,12 +185,8 @@ export class UpdateBuilder<
       this.attributeNames[`#${key}`] = key;
       const name = `#${keyName}`;
 
-      if (
-        typeof values[key] === 'object' &&
-        values[key] !== null &&
-        !Array.isArray(values[key])
-      ) {
-        const keys = Object.keys(values[key] || {});
+      if (isNestedObject(values[key])) {
+        const keys = Object.keys(values[key]);
         const updateResolverKey = keys.find((key) => updateResolverKeys.has(key));
 
         if (updateResolverKey) {
