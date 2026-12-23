@@ -290,6 +290,69 @@ describe('Dynamo Service', () => {
     });
   });
 
+  describe('PAGINATION', () => {
+    const operations = [
+      {
+        name: 'findAll',
+        command: QueryCommand,
+        run: (limit?: number) =>
+          userRepository.findAll({
+            keyCondition: { partition: { email: EMAIL } },
+            limit,
+          }),
+      },
+      {
+        name: 'scan',
+        command: ScanCommand,
+        run: (limit?: number) => userRepository.scan({ limit }),
+      },
+    ];
+
+    const page = (size: number, hasMore = true) => ({
+      Items: Array.from({ length: size }, () => ({ email: { S: EMAIL } })),
+      LastEvaluatedKey: hasMore ? { email: { S: EMAIL } } : undefined,
+    });
+
+    beforeEach(() => {
+      dynamoClient.reset();
+    });
+
+    afterAll(() => {
+      dynamoClient.reset();
+    });
+
+    describe.each(operations)('$name', ({ command, run }) => {
+      const sentLimits = () =>
+        dynamoClient.commandCalls(command).map((call) => call.args[0].input.Limit);
+
+      it('should keep reading pages until the limit is reached', async () => {
+        dynamoClient
+          .on(command)
+          .resolvesOnce(page(4))
+          .resolvesOnce(page(2))
+          .resolvesOnce(page(4));
+
+        const { data } = await run(10);
+
+        expect(data).toHaveLength(10);
+        expect(sentLimits()).toEqual([10, 6, 4]);
+      });
+
+      it('should read every page without a limit', async () => {
+        dynamoClient
+          .on(command)
+          .resolvesOnce(page(4))
+          .resolvesOnce(page(2))
+          .resolvesOnce(page(4, false));
+
+        const { data } = await run();
+
+        expect(data).toHaveLength(10);
+        expect(sentLimits()).toEqual([undefined, undefined, undefined]);
+      });
+    });
+  });
+
   describe('CREATE', () => {
     beforeAll(() => {
       dynamoClient.on(PutItemCommand).resolves({});

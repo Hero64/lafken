@@ -57,12 +57,12 @@ export class ScanBuilder<E extends ClassResource> extends QueryBuilderBase<E> {
     const resultData = Items.map((item) => unmarshall(item)) as E[];
 
     const items = data.concat(resultData);
-    if (LastEvaluatedKey && (!input.Limit || items.length < input.Limit)) {
+    if (LastEvaluatedKey && (!input.Limit || resultData.length < input.Limit)) {
       return this.runQuery(
         {
           ...input,
           ExclusiveStartKey: LastEvaluatedKey,
-          Limit: input.Limit ? input.Limit - items.length : undefined,
+          Limit: input.Limit ? input.Limit - resultData.length : undefined,
         },
         items
       );
