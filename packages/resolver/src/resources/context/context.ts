@@ -60,7 +60,7 @@ export class ContextFactory {
 
   /** AWS region name where resources are deployed (e.g. `us-east-1`). */
   public getRegionName(scope: Construct) {
-    return this.getRegion(scope).name;
+    return this.getRegion(scope).region;
   }
 
   /** AWS partition (e.g. `aws`, `aws-cn`, `aws-us-gov`). */
