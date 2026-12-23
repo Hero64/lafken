@@ -312,6 +312,65 @@ describe('Query builder base', () => {
     });
   });
 
+  describe('Regressions', () => {
+    class QueryBuilder extends QueryBuilderBase<any> {
+      public getFilter(filter: Filter<any>) {
+        return {
+          expression: this.getFilterExpression(filter),
+          values: this.attributeValues,
+        };
+      }
+
+      public getSortCondition(sort: Record<string, any>) {
+        return this.getKeyConditionExpression(
+          { partition: { name: 'test' }, sort },
+          {
+            name: 'by_name',
+            type: 'global',
+            partitionKey: new Set(['name']),
+            sortKey: new Set(['age']),
+          }
+        );
+      }
+    }
+
+    it.each([
+      {
+        name: 'nested attributes',
+        filter: { OR: [{ address: { city: 'A' } }, { address: { city: 'B' } }] },
+        expected: ['A', 'B'],
+      },
+      {
+        name: 'nested between',
+        filter: {
+          OR: [
+            { address: { zip: { between: [1, 2] } } },
+            { address: { zip: { between: [3, 4] } } },
+          ],
+        },
+        expected: [1, 2, 3, 4],
+      },
+      {
+        name: 'an AND followed by a sibling condition',
+        filter: { OR: [{ AND: [{ age: 1 }, { age: 2 }] }, { age: 3 }] },
+        expected: [1, 2, 3],
+      },
+    ])('should keep every OR value for $name', ({ filter, expected }) => {
+      const { expression, values } = new QueryBuilder(getQueryBuilderProps()).getFilter(
+        filter as Filter<any>
+      );
+
+      const placeholders = expression.match(/:\w+/g) ?? [];
+      expect(placeholders.map((placeholder) => values[placeholder])).toEqual(expected);
+    });
+
+    it('should keep a falsy sort value on a global index', () => {
+      const qb = new QueryBuilder(getQueryBuilderProps());
+
+      expect(qb.getSortCondition({ age: 0 })).toBe('#name = :name and #age = :age');
+    });
+  });
+
   describe('Attribute and Names', () => {
     it('should get attributes', () => {
       class QueryBuilder extends QueryBuilderBase<any> {
