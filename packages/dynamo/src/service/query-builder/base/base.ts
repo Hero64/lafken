@@ -67,7 +67,7 @@ export class QueryBuilderBase<E extends ClassResource> {
       let lastOmittedAttribute: string | undefined;
       for (const attribute of index.sortKey) {
         const attributeName = attribute as keyof typeof sort;
-        if (sort[attributeName]) {
+        if (sort[attributeName] !== undefined && sort[attributeName] !== null) {
           if (lastOmittedAttribute) {
             throw new Error(
               `Index "${index.name}": sortKey attributes must be provided from left to right without skipping. Add "${lastOmittedAttribute}" before the later attributes.`
@@ -164,7 +164,10 @@ export class QueryBuilderBase<E extends ClassResource> {
           }
           const currentKeyNames = [...names, key];
           const keyName = currentKeyNames.join('.#');
-          const keyValue = `${currentKeyNames.join('_')}_${counter}_${index}`;
+          const keyValue = this.getUniqueValueName(
+            `${currentKeyNames.join('_')}_${counter}`,
+            index
+          );
 
           if (typeof keyFilter === 'object') {
             const keys = Object.keys(keyFilter || {});
@@ -215,6 +218,21 @@ export class QueryBuilderBase<E extends ClassResource> {
     }
 
     return filterExpression.join(` ${union} `);
+  }
+
+  /**
+   * Sibling conditions can reach the same attribute path with the same counter, so the index is
+   * bumped until the placeholder is free. `_0` is checked too because `between` and `in` append
+   * their own position to the name.
+   */
+  private getUniqueValueName(prefix: string, index: number) {
+    let name = `${prefix}_${index}`;
+    while (`:${name}` in this.attributeValues || `:${name}_0` in this.attributeValues) {
+      index += 1;
+      name = `${prefix}_${index}`;
+    }
+
+    return name;
   }
 
   protected getProjectionExpression(projection?: (string | number | symbol)[] | 'ALL') {

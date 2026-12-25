@@ -178,6 +178,45 @@ describe('UpdateBuilder', () => {
 
       expect(builder.getCommand().UpdateExpression).toMatch(/REMOVE /);
     });
+
+    it('should remove nested attributes by their full path', () => {
+      const command = new UpdateBuilder({
+        ...getBaseProps(),
+        inputProps: {
+          keyCondition: { id: '123' },
+          removeValues: { address: { city: true, geo: { lat: true } }, old: true },
+        },
+      }).getCommand();
+
+      expect(command.UpdateExpression).toBe(
+        'REMOVE #address.#city,#address.#geo.#lat,#old'
+      );
+      expect(command.ExpressionAttributeNames).toEqual({
+        '#address': 'address',
+        '#city': 'city',
+        '#geo': 'geo',
+        '#lat': 'lat',
+        '#old': 'old',
+      });
+    });
+
+    it('should set null values, both at the root and nested', () => {
+      const command = new UpdateBuilder({
+        ...getBaseProps(),
+        inputProps: {
+          keyCondition: { id: '123' },
+          setValues: { status: null, address: { city: null } },
+        },
+      }).getCommand();
+
+      expect(command.UpdateExpression).toBe(
+        'SET #status = :status_1_0,#address.#city = :address_city_2_0'
+      );
+      expect(command.ExpressionAttributeValues).toEqual({
+        ':status_1_0': { NULL: true },
+        ':address_city_2_0': { NULL: true },
+      });
+    });
   });
 
   describe('undefined value handling', () => {

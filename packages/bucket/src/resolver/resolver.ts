@@ -36,8 +36,8 @@ export class BucketResolver implements ResolverType {
         });
       } else {
         bucketResource = new InternalBucket(scope, {
-          ...bucketProps,
           ...this.config,
+          ...bucketProps,
         });
       }
 

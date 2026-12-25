@@ -30,7 +30,7 @@ export class QueueResolver implements ResolverType {
           classResource: resource,
           handler,
         });
-        return;
+        continue;
       }
 
       new InternalQueue(module, `${metadata.name}-${handler.name}`, {

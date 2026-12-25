@@ -221,6 +221,26 @@ describe('queue resolver', () => {
       });
     });
 
+    it('should create the queues declared after an external one', () => {
+      @Queue()
+      class TestQueue {
+        @Standard({ queueName: 'external', isExternal: true })
+        external() {}
+
+        @Standard({ queueName: 'internal' })
+        internal() {}
+      }
+
+      const { stack, module } = setupTestingStackWithModule();
+      new QueueResolver().create(module as unknown as AppModule, TestQueue);
+
+      const synthesized = Testing.synth(stack);
+      expect(synthesized).toHaveResourceWithProperties(SqsQueue, { name: 'internal' });
+      expect(
+        Object.keys(JSON.parse(synthesized).resource.aws_lambda_event_source_mapping)
+      ).toHaveLength(2);
+    });
+
     it('should call LambdaHandler with correct config', () => {
       @Queue()
       class TestQueue {
