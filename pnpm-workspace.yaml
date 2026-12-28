@@ -24,8 +24,8 @@ catalog:
   "@types/node": 26.6.12
   "@vitest/coverage-v8": ^5.1.2
   aws-sdk-client-mock: ^4.1.0
-  cdktn: ^0.25.2
-  cdktn-cli: ^0.25.2
+  cdktn: ^0.25.3
+  cdktn-cli: ^0.25.3
   constructs: ^10.8.0
   dayjs: 1.11.23
   husky: 9.1.7
